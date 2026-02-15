@@ -75,6 +75,56 @@ const EvidenceFirstAddFinding = ({
   const isInIframe = typeof window !== 'undefined' && window.self !== window.top;
 
   /**
+   * Build full URL from server path
+   */
+  const buildFullUrl = useCallback((path) => {
+    if (!path) return '';
+    if (path.startsWith('http')) return path;
+    const backendUrl = process.env.REACT_APP_BACKEND_URL || '';
+    return `${backendUrl}${path}`;
+  }, []);
+
+  /**
+   * Fetch pending evidence on mount (for page refresh persistence)
+   */
+  useEffect(() => {
+    const fetchPendingEvidence = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        if (!token || !inspectionId) return;
+
+        const response = await fetch(
+          `${process.env.REACT_APP_BACKEND_URL}/api/inspections/${inspectionId}/pending-evidence`,
+          {
+            headers: { 'Authorization': `Bearer ${token}` }
+          }
+        );
+
+        if (response.ok) {
+          const pendingMedia = await response.json();
+          if (pendingMedia && pendingMedia.length > 0) {
+            // Transform to component format
+            const restoredImages = pendingMedia.map(media => ({
+              id: media.id,
+              serverUrl: buildFullUrl(media.file_url),
+              thumbnailUrl: buildFullUrl(media.thumbnail_url || media.file_url),
+              checksum: media.checksum,
+              filename: media.metadata?.filename || 'restored',
+              uploadedAt: media.created_at || media.uploaded_at
+            }));
+            setUploadedImages(restoredImages);
+            console.log('[Evidence] Restored', restoredImages.length, 'pending images');
+          }
+        }
+      } catch (error) {
+        console.error('[Evidence] Failed to fetch pending:', error);
+      }
+    };
+
+    fetchPendingEvidence();
+  }, [inspectionId, buildFullUrl]);
+
+  /**
    * Upload a single file to backend and return server response
    * Only returns success after backend confirms storage + media record creation
    */
