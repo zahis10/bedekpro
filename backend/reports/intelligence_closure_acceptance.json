@@ -101,7 +101,11 @@
     "2_regulation_mappings": true,
     "3_clause_mappings": true,
     "4_signed_urls": true,
-    "5_pdf_with_citations": "Ready for generation"
+    "5_pdf_with_citations": true
   },
-  "all_criteria_met": true
+  "all_criteria_met": true,
+  "pdf_generated": true,
+  "pdf_path": "/app/backend/reports/inspection_a7e9e6ec-d01f-4cbc-b75a-ed96b99d699b_with_citations.pdf",
+  "pdf_size_kb": 133.8,
+  "pdf_page_count": 14
 }
