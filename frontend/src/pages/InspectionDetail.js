@@ -431,6 +431,16 @@ const InspectionDetail = () => {
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant="outline"
+                  onClick={() => setIsAddingRoom(true)}
+                  data-testid="add-room-button"
+                  className="touch-manipulation bg-white text-green-700 border-green-300 hover:bg-green-50"
+                  style={{ pointerEvents: 'auto' }}
+                >
+                  <Plus className="w-4 h-4 ml-2" />
+                  הוסף חדר
+                </Button>
+                <Button
+                  variant="outline"
                   onClick={() => setIsAddingFinding(true)}
                   data-testid="add-finding-button"
                   className="touch-manipulation bg-white"
