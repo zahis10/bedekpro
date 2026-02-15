@@ -80,6 +80,11 @@ const InspectionDetail = () => {
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [mediaFiles, setMediaFiles] = useState([]);
   const fileInputRef = useRef(null);
+  
+  // Add room state
+  const [isAddingRoom, setIsAddingRoom] = useState(false);
+  const [selectedRoomType, setSelectedRoomType] = useState('');
+  const [addingRoom, setAddingRoom] = useState(false);
 
   useEffect(() => {
     loadInspection();
