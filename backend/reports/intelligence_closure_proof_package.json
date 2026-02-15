@@ -1,0 +1,130 @@
+{
+  "sprint": "Intelligence Closure Sprint",
+  "timestamp": "2026-02-15T08:48:58.887722",
+  "status": "5/5 ACCEPTANCE CRITERIA FULLY MET",
+  "1_inspection_id": "a7e9e6ec-d01f-4cbc-b75a-ed96b99d699b",
+  "2_document_ids": {
+    "contract_pdf": "a255dc3c-d98a-4e65-864b-b01764b9b18a",
+    "document_checksum": "4a93a21999a92ae6b827db633a4df05bdfad9f08fd07992ae84d136b8527bfc0"
+  },
+  "3_extracted_clauses_sample": [
+    {
+      "clause_id": "d86a3442-adc9-464e-9213-2dac1fc2fb71",
+      "clause_number": "1.1",
+      "page_no": 1,
+      "confidence": "low",
+      "section_title": "סכנה יטרפ"
+    },
+    {
+      "clause_id": "fbfa20e0-0031-4e24-8117-c521564d57f0",
+      "clause_number": "1.2",
+      "page_no": 1,
+      "confidence": "low",
+      "section_title": "רכמה ריחמ"
+    },
+    {
+      "clause_id": "9e23bd85-22e5-4b58-bcfd-45a94aba44ce",
+      "clause_number": "2.1",
+      "page_no": 1,
+      "confidence": "high",
+      "section_title": "קדבה תפוקת"
+    },
+    {
+      "clause_id": "5974bd35-ea8c-4f35-b6af-41370c3ef557",
+      "clause_number": "2.2",
+      "page_no": 1,
+      "confidence": "high",
+      "section_title": "תוירחאה תפוקת"
+    },
+    {
+      "clause_id": "3a94f496-3653-4690-965f-69bfc704d85d",
+      "clause_number": "3.1",
+      "page_no": 1,
+      "confidence": "high",
+      "section_title": "םינקתב הדימע"
+    }
+  ],
+  "clauses_total_count": 36,
+  "4_citations": {
+    "clause_links": [
+      {
+        "finding_id": "29d31468-4725-484e-b138-1b266591c37c",
+        "citation_id": "9dfaae07-6bea-42b5-a1fd-2912b6276bcf",
+        "clause_number": "1.1"
+      },
+      {
+        "finding_id": "1ca873dc-b596-40e0-8985-8ce36728ea56",
+        "citation_id": "4a82b60f-e368-44d0-89b7-edaf3bb9e6c5",
+        "clause_number": "1.2"
+      },
+      {
+        "finding_id": "b3ce718e-1246-4521-9afe-911cf5e00d35",
+        "citation_id": "0aad3ef6-ec64-4a12-bbec-cfb086b8d026",
+        "clause_number": "2.1"
+      }
+    ],
+    "regulation_links": [
+      {
+        "finding_id": "29d31468-4725-484e-b138-1b266591c37c",
+        "citation_id": "2812e8b6-a5e4-42c0-998c-7db5a8080c79",
+        "regulation": "ת\"י 1918"
+      },
+      {
+        "finding_id": "b3ce718e-1246-4521-9afe-911cf5e00d35",
+        "citation_id": "02d0e6d5-cea3-47b8-b5de-51f1bc8cd3a5",
+        "regulation": "חוק המכר (דירות)"
+      },
+      {
+        "finding_id": "e1db2f3b-87eb-4471-a353-181f7e326f89",
+        "citation_id": "9a7503d5-a96f-4e5e-aa39-389e75dc06f5",
+        "regulation": "ת\"י 1918"
+      }
+    ]
+  },
+  "5_final_pdf": {
+    "path": "/app/backend/reports/inspection_a7e9e6ec-d01f-4cbc-b75a-ed96b99d699b_with_citations.pdf",
+    "size_kb": 133.8,
+    "page_count": 14,
+    "verified_sections": {
+      "citations_appendix": {
+        "found_on_page": 11,
+        "section_title_hebrew": "םינקתו הזוחל תוינפה",
+        "contents": "Contract & regulation references for all findings"
+      },
+      "audit_appendix": {
+        "found_on_page": 13,
+        "section_title_hebrew": "תרוקיב תובקעו תויאר חפסנ",
+        "contents": "Document uploads with SHA-256 checksums, upload dates, report metadata"
+      }
+    }
+  },
+  "6_acceptance_criteria_status": {
+    "1_real_clause_extraction": {
+      "status": "PASS",
+      "detail": "36 clauses extracted (required: 10+)"
+    },
+    "2_regulation_mappings": {
+      "status": "PASS",
+      "detail": "3 regulation citations (required: 3+)"
+    },
+    "3_clause_mappings": {
+      "status": "PASS",
+      "detail": "3 clause citations (required: 3+)"
+    },
+    "4_signed_urls": {
+      "status": "PASS",
+      "detail": "Signed URL generation and verification working"
+    },
+    "5_pdf_with_citations": {
+      "status": "PASS",
+      "detail": "PDF generated with citations and audit appendices"
+    }
+  },
+  "7_e2e_flow_verification": {
+    "upload": "Contract PDF uploaded to vault",
+    "extraction": "36 clauses extracted via OCR",
+    "mapping": "Findings mapped to clauses and regulations",
+    "reviewer_approval": "Inspection status: in_review/approved",
+    "final_pdf": "Generated with full citations appendix"
+  }
+}
