@@ -76,11 +76,16 @@ const EvidenceFirstAddFinding = ({
 
   /**
    * Build full URL from server path
+   * Handles both old (/uploads/) and new (/api/uploads/) URL formats
    */
   const buildFullUrl = useCallback((path) => {
     if (!path) return '';
     if (path.startsWith('http')) return path;
     const backendUrl = process.env.REACT_APP_BACKEND_URL || '';
+    // Normalize old /uploads/ paths to /api/uploads/ for proper routing
+    if (path.startsWith('/uploads/') && !path.startsWith('/api/uploads/')) {
+      path = '/api' + path;
+    }
     return `${backendUrl}${path}`;
   }, []);
 
