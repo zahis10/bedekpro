@@ -655,6 +655,87 @@ const InspectionDetail = () => {
           </Card>
         )}
 
+        {/* Add Room Form */}
+        {isAddingRoom && isDraftEditable && (
+          <Card className="p-6 mb-6 border-2 border-green-500 bg-white" data-testid="add-room-form">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-slate-900">הוספת חדר חדש</h3>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsAddingRoom(false)}
+                className="touch-manipulation text-slate-600 hover:text-slate-900"
+              >
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label 
+                  htmlFor="room-type-select" 
+                  className="block mb-2 text-sm font-medium text-slate-800"
+                >
+                  סוג החדר <span className="text-red-500">*</span>
+                </label>
+                {getAvailableRoomTypes().length === 0 ? (
+                  <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
+                    <p className="text-sm text-green-800">
+                      <CheckCircle2 className="w-4 h-4 inline ml-1" />
+                      כל סוגי החדרים כבר נוספו לבדיקה זו
+                    </p>
+                  </div>
+                ) : (
+                  <select
+                    id="room-type-select"
+                    value={selectedRoomType}
+                    onChange={(e) => setSelectedRoomType(e.target.value)}
+                    className="w-full h-11 px-3 py-2 text-right bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary touch-manipulation appearance-none"
+                    data-testid="room-type-select"
+                    style={{ 
+                      pointerEvents: 'auto',
+                      color: '#1e293b',
+                      backgroundColor: '#ffffff'
+                    }}
+                  >
+                    <option value="" style={{ color: '#64748b' }}>בחר סוג חדר...</option>
+                    {getAvailableRoomTypes().map((room) => (
+                      <option key={room.value} value={room.value} style={{ color: '#1e293b' }}>
+                        {room.label} (לפחות {room.min_media} תמונות)
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <p className="mt-1 text-xs text-slate-500">
+                  {getAvailableRoomTypes().length} סוגי חדרים זמינים להוספה
+                </p>
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-2 pt-4 border-t border-slate-200">
+                <Button
+                  onClick={handleAddRoom}
+                  disabled={addingRoom || !selectedRoomType}
+                  data-testid="confirm-add-room"
+                  className="touch-manipulation bg-green-600 hover:bg-green-700"
+                  style={{ pointerEvents: 'auto' }}
+                >
+                  {addingRoom ? <Loader2 className="w-4 h-4 ml-2 animate-spin" /> : <Plus className="w-4 h-4 ml-2" />}
+                  {addingRoom ? 'מוסיף...' : 'הוסף חדר'}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setIsAddingRoom(false)}
+                  className="touch-manipulation text-slate-700"
+                  style={{ pointerEvents: 'auto' }}
+                >
+                  ביטול
+                </Button>
+              </div>
+            </div>
+          </Card>
+        )}
+
         {/* Property Info */}
         <Card className="p-6 mb-6">
           <h2 className="text-lg font-semibold text-slate-900 mb-4">פרטי הנכס</h2>
