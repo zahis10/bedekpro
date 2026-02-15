@@ -341,44 +341,114 @@ async def upload_media(
 @api_router.post("/media/upload-evidence", response_model=MediaAssetResponse)
 async def upload_evidence_media(
     inspection_id: str = Form(...),
+    finding_id: Optional[str] = Form(None),
     file: UploadFile = File(...),
     user: dict = Depends(get_current_user)
 ):
-    """Upload evidence media for a finding (not tied to a specific room yet)"""
+    """
+    Upload evidence media for evidence-first flow.
+    
+    Stages:
+    1. received - File received from client
+    2. stored - File persisted to storage  
+    3. media_created - Media record created in DB
+    4. linked - (Optional) Linked to finding if finding_id provided
+    
+    Returns full response with checksum for verification.
+    Non-200 on any failure.
+    """
+    import uuid
+    
+    media_id = str(uuid.uuid4())
+    timestamp = datetime.now(timezone.utc).isoformat()
+    
+    # Stage 1: Validate request
+    logger.info(f"[EVIDENCE:STAGE1:RECEIVED] media_id={media_id}, inspection_id={inspection_id}, "
+                f"filename={file.filename}, content_type={file.content_type}, user={user['id']}")
+    
+    if not file.filename:
+        logger.error(f"[EVIDENCE:STAGE1:ERROR] No filename provided")
+        raise HTTPException(status_code=400, detail='No file provided')
+    
     # Validate inspection
     inspection = await db.inspections.find_one({'id': inspection_id}, {'_id': 0})
     if not inspection:
+        logger.error(f"[EVIDENCE:STAGE1:ERROR] Inspection not found: {inspection_id}")
         raise HTTPException(status_code=404, detail='Inspection not found')
     
     # Check permission
     if user['role'] == 'tenant' and inspection['tenant_id'] != user['id']:
+        logger.error(f"[EVIDENCE:STAGE1:ERROR] User {user['id']} not authorized for inspection {inspection_id}")
         raise HTTPException(status_code=403, detail='Not authorized')
     
-    # Upload to storage
-    file_url, thumbnail_url = await storage_service.upload_file(file, f"evidence_{inspection_id}")
+    logger.info(f"[EVIDENCE:STAGE1:VALIDATED] inspection found, user authorized")
     
-    import uuid
-    media_id = str(uuid.uuid4())
+    # Stage 2: Upload to storage with checksum
+    try:
+        upload_result = await storage_service.upload_file_with_details(file, f"evidence_{inspection_id}")
+        logger.info(f"[EVIDENCE:STAGE2:STORED] media_id={media_id}, "
+                    f"file_url={upload_result.file_url}, checksum={upload_result.checksum}")
+    except Exception as e:
+        logger.error(f"[EVIDENCE:STAGE2:ERROR] Failed to store file: {str(e)}")
+        raise HTTPException(status_code=500, detail=f'Failed to store file: {str(e)}')
+    
+    # Stage 3: Create media record in DB
+    media_type = 'image' if file.content_type and file.content_type.startswith('image/') else 'video'
     media_doc = {
         'id': media_id,
         'inspection_id': inspection_id,
-        'room_id': None,  # Not tied to room yet
-        'file_url': file_url,
-        'thumbnail_url': thumbnail_url,
-        'type': 'image' if file.content_type.startswith('image/') else 'video',
+        'room_id': None,  # Not tied to room yet in evidence-first flow
+        'finding_id': finding_id,  # Optional linkage
+        'file_url': upload_result.file_url,
+        'thumbnail_url': upload_result.thumbnail_url,
+        'type': media_type,
+        'checksum': upload_result.checksum,
         'is_evidence': True,
         'metadata': {
             'filename': file.filename,
             'content_type': file.content_type,
-            'uploaded_by': user['id']
+            'uploaded_by': user['id'],
+            'file_size': upload_result.file_size,
+            'stored_filename': upload_result.stored_filename
         },
-        'uploaded_at': datetime.now(timezone.utc).isoformat()
+        'uploaded_at': timestamp,
+        'created_at': timestamp
     }
     
-    await db.media_assets.insert_one(media_doc)
-    await audit_service.log('media', media_id, 'upload_evidence', user['id'], {'inspection_id': inspection_id})
+    try:
+        await db.media_assets.insert_one(media_doc)
+        logger.info(f"[EVIDENCE:STAGE3:MEDIA_CREATED] media_id={media_id}")
+    except Exception as e:
+        logger.error(f"[EVIDENCE:STAGE3:ERROR] Failed to create media record: {str(e)}")
+        raise HTTPException(status_code=500, detail=f'Failed to create media record: {str(e)}')
     
-    return MediaAssetResponse(**{k: v for k, v in media_doc.items() if k != '_id'})
+    # Stage 4: Link to finding if provided
+    if finding_id:
+        try:
+            # Add media reference to finding
+            result = await db.findings.update_one(
+                {'id': finding_id},
+                {'$addToSet': {'evidence_ids': media_id}}
+            )
+            if result.modified_count > 0:
+                logger.info(f"[EVIDENCE:STAGE4:LINKED] media_id={media_id}, finding_id={finding_id}")
+            else:
+                logger.warning(f"[EVIDENCE:STAGE4:NOT_LINKED] Finding not found or already linked: {finding_id}")
+        except Exception as e:
+            logger.warning(f"[EVIDENCE:STAGE4:LINK_ERROR] {str(e)} - continuing anyway")
+    
+    # Log audit
+    await audit_service.log('media', media_id, 'upload_evidence', user['id'], {
+        'inspection_id': inspection_id,
+        'finding_id': finding_id,
+        'checksum': upload_result.checksum
+    })
+    
+    logger.info(f"[EVIDENCE:COMPLETE] media_id={media_id}, checksum={upload_result.checksum}")
+    
+    # Return response (exclude MongoDB _id)
+    response_doc = {k: v for k, v in media_doc.items() if k != '_id'}
+    return MediaAssetResponse(**response_doc)
 
 # AI analysis endpoint
 @api_router.post("/inspections/{inspection_id}/analyze")
