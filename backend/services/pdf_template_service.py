@@ -244,7 +244,15 @@ class HebrewPDFTemplate:
         story.extend(self._build_financial_summary(report_data, styles))
         story.append(PageBreak())
         
-        # 7. Closing Notes
+        # 7. Citations Appendix (NEW)
+        story.extend(self._build_citations_appendix(report_data, styles))
+        story.append(PageBreak())
+        
+        # 8. Audit Trail Appendix (NEW)
+        story.extend(self._build_audit_appendix(report_data, styles))
+        story.append(PageBreak())
+        
+        # 9. Closing Notes
         story.extend(self._build_closing_section(report_data, styles))
         
         # Build PDF with header/footer
