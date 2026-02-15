@@ -213,27 +213,27 @@ Property delivered in clean condition.
     all_pass = all(results['acceptance_criteria'].values())
     
     for criterion, passed in results['acceptance_criteria'].items():
-        status = \"✓\" if passed else \"✗\"
-        print(f\"{status} {criterion.replace('_', ' ').title()}: {passed}\")
+        status = "✓" if passed else "✗"
+        print(f"{status} {criterion.replace('_', ' ').title()}: {passed}")
     
-    print(\"\\n\" + \"=\"*70)
+    print("\n" + "="*70)
     
     if all_pass:
-        print(\"✓ ALL ACCEPTANCE CRITERIA MET\")
+        print("✓ ALL ACCEPTANCE CRITERIA MET")
     else:
-        print(\"✗ Some acceptance criteria not met\")
+        print("✗ Some acceptance criteria not met")
     
-    print(\"=\"*70)
+    print("="*70)
     print()
     
     # Print inspection details for reference
-    print(\"Test Inspection Details:\")
-    print(f\"  Inspection ID: {inspection_id}\")
-    print(f\"  Property: {inspection.get('property_id')}\")
-    print(f\"  Status: {inspection.get('status')}\")
-    print(f\"  Total Findings: {len(all_findings)}\")
-    print(f\"  Regulation Citations: {regulation_citations_created}\")
-    print(f\"  Contract Citations: {clause_citations_created}\")
+    print("Test Inspection Details:")
+    print(f"  Inspection ID: {inspection_id}")
+    print(f"  Property: {inspection.get('property_id')}")
+    print(f"  Status: {inspection.get('status')}")
+    print(f"  Total Findings: {len(all_findings)}")
+    print(f"  Regulation Citations: {regulation_citations_created}")
+    print(f"  Contract Citations: {clause_citations_created}")
     print()
     
     client.close()
