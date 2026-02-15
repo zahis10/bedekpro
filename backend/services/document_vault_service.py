@@ -298,20 +298,73 @@ class DocumentVaultService:
         document_id: str,
         expires_in: int = 3600
     ) -> str:
-        """Generate signed URL for secure document access
+        """Generate time-limited signed URL for secure document access
         
-        Simplified implementation - in production would use:
-        - AWS S3 presigned URLs
-        - Azure Blob SAS tokens
-        - Or custom JWT-based URLs
+        Args:
+            document_id: Document ID
+            expires_in: Expiration time in seconds (default 1 hour)
+            
+        Returns:
+            Signed URL with expiration
         """
-        # For MVP, return direct path with token
-        # In production, this would be a time-limited signed URL
-        token = hashlib.sha256(
-            f"{document_id}:{expires_in}".encode()
-        ).hexdigest()[:16]
+        import time
+        import hmac
         
-        return f"/api/documents/{document_id}/download?token={token}"
+        # Calculate expiration timestamp
+        expires_at = int(time.time()) + expires_in
+        
+        # Create signature: HMAC-SHA256(document_id + expires_at + secret)
+        secret = os.environ.get('JWT_SECRET', 'bedekpro_secret_key_2024')
+        message = f"{document_id}:{expires_at}".encode('utf-8')
+        signature = hmac.new(
+            secret.encode('utf-8'),
+            message,
+            hashlib.sha256
+        ).hexdigest()
+        
+        # Generate signed URL
+        signed_url = f"/api/documents/{document_id}/download?expires={expires_at}&signature={signature}"
+        
+        return signed_url
+    
+    def verify_signed_url(
+        self,
+        document_id: str,
+        expires_at: int,
+        signature: str
+    ) -> bool:
+        """Verify signed URL is valid and not expired
+        
+        Args:
+            document_id: Document ID
+            expires_at: Expiration timestamp
+            signature: URL signature
+            
+        Returns:
+            True if valid, False otherwise
+        """
+        import time
+        import hmac
+        
+        # Check expiration
+        if int(time.time()) > expires_at:
+            logger.warning(f'Signed URL expired for document {document_id}')
+            return False
+        
+        # Verify signature
+        secret = os.environ.get('JWT_SECRET', 'bedekpro_secret_key_2024')
+        message = f"{document_id}:{expires_at}".encode('utf-8')
+        expected_signature = hmac.new(
+            secret.encode('utf-8'),
+            message,
+            hashlib.sha256
+        ).hexdigest()
+        
+        if signature != expected_signature:
+            logger.warning(f'Invalid signature for document {document_id}')
+            return False
+        
+        return True
     
     async def _create_audit_trail(
         self,
