@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { inspectionService, findingService, reviewService, reportService } from '../services/api';
+import { inspectionService, findingService, reviewService, reportService, roomService, mediaService } from '../services/api';
 import { toast } from 'sonner';
 import {
   ArrowRight,
@@ -10,11 +10,39 @@ import {
   XCircle,
   AlertCircle,
   Download,
-  Edit
+  Edit,
+  Plus,
+  Camera,
+  Save,
+  Send,
+  Upload,
+  X,
+  Loader2
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
+import { Input } from '../components/ui/input';
 import { Textarea } from '../components/ui/textarea';
+import { Label } from '../components/ui/label';
+
+// Finding categories in Hebrew
+const FINDING_CATEGORIES = [
+  { value: 'wall_damage', label: 'נזק לקירות' },
+  { value: 'floor_issue', label: 'בעיית ריצוף' },
+  { value: 'ceiling_issue', label: 'בעיית תקרה' },
+  { value: 'plumbing', label: 'אינסטלציה' },
+  { value: 'electrical', label: 'חשמל' },
+  { value: 'window_door', label: 'חלונות/דלתות' },
+  { value: 'fixture_damage', label: 'נזק לאביזרים' },
+  { value: 'cleanliness', label: 'ניקיון' },
+  { value: 'other', label: 'אחר' }
+];
+
+const SEVERITY_OPTIONS = [
+  { value: 'low', label: 'נמוכה' },
+  { value: 'medium', label: 'בינונית' },
+  { value: 'high', label: 'גבוהה' }
+];
 
 const InspectionDetail = () => {
   const { id } = useParams();
@@ -25,6 +53,22 @@ const InspectionDetail = () => {
   const [editingFinding, setEditingFinding] = useState(null);
   const [reviewComment, setReviewComment] = useState('');
   const [generating, setGenerating] = useState(false);
+  
+  // Draft editing state
+  const [isAddingFinding, setIsAddingFinding] = useState(false);
+  const [selectedRoom, setSelectedRoom] = useState(null);
+  const [newFinding, setNewFinding] = useState({
+    category: '',
+    description: '',
+    severity: 'medium'
+  });
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  
+  // Media upload state
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [mediaFiles, setMediaFiles] = useState([]);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     loadInspection();
@@ -34,6 +78,17 @@ const InspectionDetail = () => {
     try {
       const data = await inspectionService.get(id);
       setInspection(data);
+      
+      // Debug logging for permission analysis
+      console.log('[InspectionDetail] Loaded inspection:', {
+        id: data.id,
+        status: data.status,
+        tenant_id: data.tenant_id,
+        current_user_id: user?.id,
+        current_user_role: user?.role,
+        canEdit: data.status === 'draft' && user?.role === 'tenant' && data.tenant_id === user?.id,
+        isReadOnly: data.status !== 'draft' || user?.role !== 'tenant'
+      });
     } catch (error) {
       toast.error('שגיאה בטעינת הבדיקה');
     } finally {
@@ -63,6 +118,7 @@ const InspectionDetail = () => {
     return map[confidence] || confidence;
   };
 
+  // === REVIEWER ACTIONS ===
   const handleStartReview = async () => {
     try {
       await inspectionService.update(id, { status: 'in_review' });
@@ -139,6 +195,111 @@ const InspectionDetail = () => {
     }
   };
 
+  // === TENANT DRAFT ACTIONS ===
+  const canEditDraft = useCallback(() => {
+    if (!inspection || !user) return false;
+    return inspection.status === 'draft' && 
+           user.role === 'tenant' && 
+           inspection.tenant_id === user.id;
+  }, [inspection, user]);
+
+  const handleAddFinding = useCallback(async () => {
+    if (!selectedRoom || !newFinding.category || !newFinding.description) {
+      toast.error('יש למלא את כל השדות');
+      return;
+    }
+
+    setSavingDraft(true);
+    try {
+      await findingService.create({
+        room_id: selectedRoom,
+        category: newFinding.category,
+        description: newFinding.description,
+        severity: newFinding.severity,
+        confidence: 'high',
+        ai_generated: false
+      });
+      
+      // Reset form
+      setNewFinding({ category: '', description: '', severity: 'medium' });
+      setSelectedRoom(null);
+      setIsAddingFinding(false);
+      
+      await loadInspection();
+      toast.success('הממצא נוסף בהצלחה');
+    } catch (error) {
+      toast.error('שגיאה בהוספת הממצא');
+    } finally {
+      setSavingDraft(false);
+    }
+  }, [selectedRoom, newFinding, id]);
+
+  const handleSaveDraft = useCallback(async () => {
+    setSavingDraft(true);
+    try {
+      // Just save current state - inspection stays as draft
+      await inspectionService.update(id, { status: 'draft' });
+      toast.success('הטיוטה נשמרה');
+    } catch (error) {
+      toast.error('שגיאה בשמירת הטיוטה');
+    } finally {
+      setSavingDraft(false);
+    }
+  }, [id]);
+
+  const handleSubmitForReview = useCallback(async () => {
+    if (!window.confirm('האם לשלוח את הבדיקה לביקורת? לאחר השליחה לא ניתן יהיה לערוך.')) return;
+
+    setSubmitting(true);
+    try {
+      await inspectionService.update(id, { status: 'submitted' });
+      
+      // Trigger AI analysis
+      try {
+        await inspectionService.analyze(id);
+      } catch (e) {
+        console.log('AI analysis skipped or failed:', e);
+      }
+      
+      await loadInspection();
+      toast.success('הבדיקה נשלחה לביקורת בהצלחה');
+    } catch (error) {
+      toast.error('שגיאה בשליחת הבדיקה');
+    } finally {
+      setSubmitting(false);
+    }
+  }, [id]);
+
+  const handleMediaUpload = useCallback(async (roomId, files) => {
+    if (!files || files.length === 0) return;
+
+    setUploadingMedia(true);
+    try {
+      for (const file of Array.from(files)) {
+        await mediaService.upload(roomId, file);
+      }
+      await loadInspection();
+      toast.success('התמונות הועלו בהצלחה');
+    } catch (error) {
+      toast.error('שגיאה בהעלאת התמונות');
+    } finally {
+      setUploadingMedia(false);
+      setMediaFiles([]);
+    }
+  }, []);
+
+  const handleDeleteFinding = useCallback(async (findingId) => {
+    if (!window.confirm('האם למחוק את הממצא?')) return;
+    
+    try {
+      await findingService.delete(findingId);
+      await loadInspection();
+      toast.success('הממצא נמחק');
+    } catch (error) {
+      toast.error('שגיאה במחיקת הממצא');
+    }
+  }, []);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
@@ -157,9 +318,10 @@ const InspectionDetail = () => {
 
   const isReviewer = user?.role === 'reviewer' || user?.role === 'admin';
   const canReview = isReviewer && ['submitted', 'in_review'].includes(inspection.status);
+  const isDraftEditable = canEditDraft();
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50 pb-24">
       {/* Header */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
@@ -169,6 +331,8 @@ const InspectionDetail = () => {
                 variant="ghost"
                 onClick={() => navigate(user?.role === 'tenant' ? '/tenant' : '/reviewer')}
                 data-testid="back-button"
+                className="touch-manipulation"
+                style={{ pointerEvents: 'auto' }}
               >
                 <ArrowRight className="w-5 h-5" />
               </Button>
@@ -186,13 +350,13 @@ const InspectionDetail = () => {
               </span>
 
               {inspection.status === 'submitted' && isReviewer && (
-                <Button onClick={handleStartReview} data-testid="start-review-button">
+                <Button onClick={handleStartReview} data-testid="start-review-button" className="touch-manipulation">
                   התחל ביקורת
                 </Button>
               )}
 
               {inspection.status === 'approved' && isReviewer && (
-                <Button onClick={handleGenerateReport} disabled={generating} data-testid="generate-report-button">
+                <Button onClick={handleGenerateReport} disabled={generating} data-testid="generate-report-button" className="touch-manipulation">
                   <Download className="w-4 h-4 ml-2" />
                   {generating ? 'יוצר דוח...' : 'צור דוח'}
                 </Button>
@@ -204,6 +368,161 @@ const InspectionDetail = () => {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Draft Actions Bar - Only for tenant with draft inspection */}
+        {isDraftEditable && (
+          <Card className="p-4 mb-6 bg-blue-50 border-blue-200" data-testid="draft-actions-bar">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-2">
+                <Edit className="w-5 h-5 text-blue-600" />
+                <span className="font-medium text-blue-800">מצב עריכה - טיוטה</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setIsAddingFinding(true)}
+                  data-testid="add-finding-button"
+                  className="touch-manipulation bg-white"
+                  style={{ pointerEvents: 'auto' }}
+                >
+                  <Plus className="w-4 h-4 ml-2" />
+                  הוסף ליקוי
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={handleSaveDraft}
+                  disabled={savingDraft}
+                  data-testid="save-draft-button"
+                  className="touch-manipulation bg-white"
+                  style={{ pointerEvents: 'auto' }}
+                >
+                  <Save className="w-4 h-4 ml-2" />
+                  {savingDraft ? 'שומר...' : 'שמור טיוטה'}
+                </Button>
+                <Button
+                  onClick={handleSubmitForReview}
+                  disabled={submitting}
+                  data-testid="submit-for-review-button"
+                  className="touch-manipulation"
+                  style={{ pointerEvents: 'auto' }}
+                >
+                  <Send className="w-4 h-4 ml-2" />
+                  {submitting ? 'שולח...' : 'שלח לבדיקה'}
+                </Button>
+              </div>
+            </div>
+          </Card>
+        )}
+
+        {/* Add Finding Modal/Form */}
+        {isAddingFinding && isDraftEditable && (
+          <Card className="p-6 mb-6 border-2 border-primary" data-testid="add-finding-form">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-slate-900">הוספת ליקוי חדש</h3>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsAddingFinding(false)}
+                className="touch-manipulation"
+              >
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
+
+            <div className="space-y-4">
+              {/* Room Selection */}
+              <div>
+                <Label className="text-right block mb-2">בחר חדר *</Label>
+                <select
+                  value={selectedRoom || ''}
+                  onChange={(e) => setSelectedRoom(e.target.value)}
+                  className="w-full h-11 px-3 py-2 text-right border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 touch-manipulation"
+                  data-testid="room-select"
+                  style={{ pointerEvents: 'auto' }}
+                >
+                  <option value="">בחר חדר...</option>
+                  {inspection.rooms?.map((room) => (
+                    <option key={room.id} value={room.id}>
+                      {room.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Category Selection */}
+              <div>
+                <Label className="text-right block mb-2">קטגוריה *</Label>
+                <select
+                  value={newFinding.category}
+                  onChange={(e) => setNewFinding({ ...newFinding, category: e.target.value })}
+                  className="w-full h-11 px-3 py-2 text-right border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 touch-manipulation"
+                  data-testid="category-select"
+                  style={{ pointerEvents: 'auto' }}
+                >
+                  <option value="">בחר קטגוריה...</option>
+                  {FINDING_CATEGORIES.map((cat) => (
+                    <option key={cat.value} value={cat.value}>
+                      {cat.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Severity Selection */}
+              <div>
+                <Label className="text-right block mb-2">חומרה</Label>
+                <select
+                  value={newFinding.severity}
+                  onChange={(e) => setNewFinding({ ...newFinding, severity: e.target.value })}
+                  className="w-full h-11 px-3 py-2 text-right border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 touch-manipulation"
+                  data-testid="severity-select"
+                  style={{ pointerEvents: 'auto' }}
+                >
+                  {SEVERITY_OPTIONS.map((sev) => (
+                    <option key={sev.value} value={sev.value}>
+                      {sev.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Description */}
+              <div>
+                <Label className="text-right block mb-2">תיאור הליקוי *</Label>
+                <Textarea
+                  value={newFinding.description}
+                  onChange={(e) => setNewFinding({ ...newFinding, description: e.target.value })}
+                  placeholder="תאר את הליקוי שמצאת..."
+                  className="text-right min-h-[100px] touch-manipulation"
+                  data-testid="finding-description"
+                  style={{ pointerEvents: 'auto' }}
+                />
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-2 pt-4">
+                <Button
+                  onClick={handleAddFinding}
+                  disabled={savingDraft || !selectedRoom || !newFinding.category || !newFinding.description}
+                  data-testid="confirm-add-finding"
+                  className="touch-manipulation"
+                  style={{ pointerEvents: 'auto' }}
+                >
+                  {savingDraft ? <Loader2 className="w-4 h-4 ml-2 animate-spin" /> : <Plus className="w-4 h-4 ml-2" />}
+                  {savingDraft ? 'מוסיף...' : 'הוסף ליקוי'}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setIsAddingFinding(false)}
+                  className="touch-manipulation"
+                  style={{ pointerEvents: 'auto' }}
+                >
+                  ביטול
+                </Button>
+              </div>
+            </div>
+          </Card>
+        )}
+
         {/* Property Info */}
         <Card className="p-6 mb-6">
           <h2 className="text-lg font-semibold text-slate-900 mb-4">פרטי הנכס</h2>
@@ -235,7 +554,37 @@ const InspectionDetail = () => {
         <div className="space-y-6">
           {inspection.rooms?.map((room) => (
             <Card key={room.id} className="p-6" data-testid={`room-${room.id}`}>
-              <h3 className="text-xl font-semibold text-slate-900 mb-4">{room.name}</h3>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-xl font-semibold text-slate-900">{room.name}</h3>
+                
+                {/* Add media button for draft */}
+                {isDraftEditable && (
+                  <div>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="hidden"
+                      id={`media-upload-${room.id}`}
+                      onChange={(e) => handleMediaUpload(room.id, e.target.files)}
+                    />
+                    <label htmlFor={`media-upload-${room.id}`}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        asChild
+                        className="touch-manipulation cursor-pointer"
+                        data-testid={`add-media-${room.id}`}
+                      >
+                        <span style={{ pointerEvents: 'auto' }}>
+                          <Camera className="w-4 h-4 ml-2" />
+                          הוסף תמונות
+                        </span>
+                      </Button>
+                    </label>
+                  </div>
+                )}
+              </div>
 
               {/* Media */}
               {room.media?.length > 0 && (
@@ -245,13 +594,21 @@ const InspectionDetail = () => {
                     {room.media.map((media) => (
                       <div key={media.id} className="aspect-square bg-slate-100 rounded-lg overflow-hidden">
                         <img
-                          src={media.thumbnail_url}
+                          src={media.thumbnail_url || media.url}
                           alt="Room media"
                           className="w-full h-full object-cover"
                         />
                       </div>
                     ))}
                   </div>
+                </div>
+              )}
+
+              {/* Uploading indicator */}
+              {uploadingMedia && (
+                <div className="flex items-center gap-2 text-primary mb-4">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span className="text-sm">מעלה תמונות...</span>
                 </div>
               )}
 
@@ -268,8 +625,10 @@ const InspectionDetail = () => {
                     >
                       <div className="flex items-start justify-between mb-3">
                         <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-2">
-                            <span className="text-sm font-medium text-slate-900">{finding.category}</span>
+                          <div className="flex items-center gap-2 mb-2 flex-wrap">
+                            <span className="text-sm font-medium text-slate-900">
+                              {FINDING_CATEGORIES.find(c => c.value === finding.category)?.label || finding.category}
+                            </span>
                             <span className={`px-2 py-1 rounded text-xs font-medium ${
                               finding.severity === 'high'
                                 ? 'bg-red-100 text-red-700'
@@ -279,18 +638,36 @@ const InspectionDetail = () => {
                             }`}>
                               {getSeverityText(finding.severity)}
                             </span>
-                            <span className="text-xs text-slate-500">
-                              ביטחון: {getConfidenceText(finding.confidence)}
-                            </span>
+                            {finding.confidence && (
+                              <span className="text-xs text-slate-500">
+                                ביטחון: {getConfidenceText(finding.confidence)}
+                              </span>
+                            )}
                           </div>
                           <p className="text-sm text-slate-700">{finding.description}</p>
                         </div>
 
-                        {finding.ai_generated && (
-                          <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded">
-                            AI
-                          </span>
-                        )}
+                        <div className="flex items-center gap-2">
+                          {finding.ai_generated && (
+                            <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded">
+                              AI
+                            </span>
+                          )}
+                          
+                          {/* Delete button for draft */}
+                          {isDraftEditable && !finding.ai_generated && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDeleteFinding(finding.id)}
+                              className="text-red-600 hover:text-red-700 hover:bg-red-50 touch-manipulation"
+                              data-testid={`delete-finding-${finding.id}`}
+                              style={{ pointerEvents: 'auto' }}
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
+                          )}
+                        </div>
                       </div>
 
                       {/* Reviewer Actions */}
@@ -298,9 +675,10 @@ const InspectionDetail = () => {
                         <div className="mt-4 pt-4 border-t border-slate-200">
                           <Textarea
                             placeholder="הערות (אופציונלי)"
-                            className="mb-3 text-right"
+                            className="mb-3 text-right touch-manipulation"
                             value={reviewComment}
                             onChange={(e) => setReviewComment(e.target.value)}
+                            style={{ pointerEvents: 'auto' }}
                           />
                           <div className="flex gap-2">
                             <Button
@@ -308,6 +686,8 @@ const InspectionDetail = () => {
                               variant="outline"
                               onClick={() => handleApproveFinding(finding.id)}
                               data-testid={`approve-finding-${finding.id}`}
+                              className="touch-manipulation"
+                              style={{ pointerEvents: 'auto' }}
                             >
                               <CheckCircle2 className="w-4 h-4 ml-1" />
                               אשר
@@ -317,6 +697,8 @@ const InspectionDetail = () => {
                               variant="outline"
                               onClick={() => handleRejectFinding(finding.id)}
                               data-testid={`reject-finding-${finding.id}`}
+                              className="touch-manipulation"
+                              style={{ pointerEvents: 'auto' }}
                             >
                               <XCircle className="w-4 h-4 ml-1" />
                               דחה
@@ -344,7 +726,24 @@ const InspectionDetail = () => {
               )}
 
               {(!room.findings || room.findings.length === 0) && (
-                <p className="text-sm text-slate-500">לא נמצאו ממצאים</p>
+                <div className="text-center py-6 text-slate-500">
+                  <p>לא נמצאו ממצאים</p>
+                  {isDraftEditable && (
+                    <Button
+                      variant="link"
+                      onClick={() => {
+                        setSelectedRoom(room.id);
+                        setIsAddingFinding(true);
+                      }}
+                      className="mt-2 touch-manipulation"
+                      data-testid={`add-finding-to-${room.id}`}
+                      style={{ pointerEvents: 'auto' }}
+                    >
+                      <Plus className="w-4 h-4 ml-1" />
+                      הוסף ליקוי לחדר זה
+                    </Button>
+                  )}
+                </div>
               )}
             </Card>
           ))}
@@ -355,13 +754,73 @@ const InspectionDetail = () => {
           <Card className="p-6 mt-6">
             <h3 className="text-lg font-semibold text-slate-900 mb-4">פעולות בודק</h3>
             <div className="flex gap-3">
-              <Button onClick={handleApproveAll} data-testid="approve-all-button">
+              <Button 
+                onClick={handleApproveAll} 
+                data-testid="approve-all-button"
+                className="touch-manipulation"
+                style={{ pointerEvents: 'auto' }}
+              >
                 אשר את כל הממצאים
               </Button>
             </div>
           </Card>
         )}
+
+        {/* Empty rooms message */}
+        {(!inspection.rooms || inspection.rooms.length === 0) && (
+          <Card className="p-12 text-center">
+            <p className="text-slate-500 mb-4">לא נמצאו חדרים בבדיקה זו</p>
+            {isDraftEditable && (
+              <Button
+                onClick={() => navigate('/inspection/new')}
+                className="touch-manipulation"
+                style={{ pointerEvents: 'auto' }}
+              >
+                התחל בדיקה חדשה
+              </Button>
+            )}
+          </Card>
+        )}
       </main>
+
+      {/* Mobile Fixed Bottom Actions for Draft */}
+      {isDraftEditable && (
+        <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 p-4 z-20" style={{ pointerEvents: 'auto' }}>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              className="flex-1 touch-manipulation"
+              onClick={() => setIsAddingFinding(true)}
+              data-testid="mobile-add-finding"
+              style={{ pointerEvents: 'auto' }}
+            >
+              <Plus className="w-4 h-4 ml-1" />
+              ליקוי
+            </Button>
+            <Button
+              variant="outline"
+              className="flex-1 touch-manipulation"
+              onClick={handleSaveDraft}
+              disabled={savingDraft}
+              data-testid="mobile-save-draft"
+              style={{ pointerEvents: 'auto' }}
+            >
+              <Save className="w-4 h-4 ml-1" />
+              שמור
+            </Button>
+            <Button
+              className="flex-1 touch-manipulation"
+              onClick={handleSubmitForReview}
+              disabled={submitting}
+              data-testid="mobile-submit"
+              style={{ pointerEvents: 'auto' }}
+            >
+              <Send className="w-4 h-4 ml-1" />
+              שלח
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
