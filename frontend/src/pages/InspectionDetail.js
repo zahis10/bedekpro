@@ -17,7 +17,9 @@ import {
   Send,
   Upload,
   X,
-  Loader2
+  Loader2,
+  Ban,
+  RotateCcw
 } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
