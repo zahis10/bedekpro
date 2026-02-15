@@ -69,6 +69,22 @@ export const roomService = {
       headers: getAuthHeader()
     });
     return response.data;
+  },
+
+  async updateStatus(roomId, status, note = null) {
+    const response = await axios.patch(`${API}/rooms/${roomId}/status`, 
+      { status, note },
+      { headers: getAuthHeader() }
+    );
+    return response.data;
+  },
+
+  async markNoDefects(roomId, note = null) {
+    return this.updateStatus(roomId, 'no_defects', note);
+  },
+
+  async reopen(roomId) {
+    return this.updateStatus(roomId, 'open');
   }
 };
 
