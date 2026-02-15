@@ -16,7 +16,7 @@ from models import (
     UserCreate, UserLogin, UserResponse, TokenResponse,
     PropertyCreate, PropertyResponse,
     InspectionCreate, InspectionResponse, InspectionUpdate,
-    RoomCreate, RoomResponse,
+    RoomCreate, RoomResponse, RoomStatusUpdate,
     MediaAssetResponse,
     FindingCreate, FindingResponse, FindingUpdate,
     ExpertReviewCreate, ExpertReviewResponse,
