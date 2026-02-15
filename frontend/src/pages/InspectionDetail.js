@@ -895,7 +895,8 @@ const InspectionDetail = () => {
                 </div>
               )}
 
-              {(!room.findings || room.findings.length === 0) && (
+              {/* No findings message - only for open rooms */}
+              {!isNoDefects && (!room.findings || room.findings.length === 0) && (
                 <div className="text-center py-6 text-slate-500">
                   <p>לא נמצאו ממצאים</p>
                   {isDraftEditable && (
