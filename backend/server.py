@@ -284,6 +284,71 @@ async def get_room(room_id: str, user: dict = Depends(get_current_user)):
         findings=[FindingResponse(**f) for f in findings]
     )
 
+
+@api_router.patch("/rooms/{room_id}/status")
+async def update_room_status(
+    room_id: str,
+    status_update: RoomStatusUpdate,
+    user: dict = Depends(get_current_user)
+):
+    """
+    Mark room as 'no_defects' or reopen it.
+    
+    - 'no_defects': Room is complete with zero findings
+    - 'open': Room is reopened for adding findings
+    
+    Audit events logged for both actions.
+    """
+    # Validate room exists
+    room = await db.rooms.find_one({'id': room_id}, {'_id': 0})
+    if not room:
+        raise HTTPException(status_code=404, detail='Room not found')
+    
+    # Validate inspection and permission
+    inspection = await db.inspections.find_one({'id': room['inspection_id']}, {'_id': 0})
+    if not inspection:
+        raise HTTPException(status_code=404, detail='Inspection not found')
+    
+    if inspection['status'] != 'draft':
+        raise HTTPException(status_code=403, detail='Can only update rooms in draft inspections')
+    
+    if user['role'] == 'tenant' and inspection['tenant_id'] != user['id']:
+        raise HTTPException(status_code=403, detail='Not authorized')
+    
+    # Validate status value
+    if status_update.status not in ['no_defects', 'open']:
+        raise HTTPException(status_code=400, detail='Status must be "no_defects" or "open"')
+    
+    timestamp = datetime.now(timezone.utc).isoformat()
+    
+    # Update room status
+    update_doc = {
+        'status': status_update.status,
+        'status_note': status_update.note,
+        'status_updated_at': timestamp,
+        'updated_at': timestamp
+    }
+    
+    await db.rooms.update_one({'id': room_id}, {'$set': update_doc})
+    
+    # Determine audit action
+    action = 'mark_no_defects' if status_update.status == 'no_defects' else 'reopen'
+    await audit_service.log('room', room_id, action, user['id'], {
+        'inspection_id': room['inspection_id'],
+        'status': status_update.status,
+        'note': status_update.note
+    })
+    
+    logger.info(f"[ROOM:STATUS] room_id={room_id}, action={action}, user={user['id']}")
+    
+    return {
+        'message': 'חדר עודכן בהצלחה' if status_update.status == 'no_defects' else 'חדר נפתח מחדש',
+        'room_id': room_id,
+        'status': status_update.status,
+        'updated_at': timestamp
+    }
+
+
 # Media upload endpoint
 @api_router.post("/media/upload", response_model=MediaAssetResponse)
 async def upload_media(
