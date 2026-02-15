@@ -715,8 +715,19 @@ async def create_evidence_finding(
     Create a finding with evidence-first approach.
     Tenant provides: photos + optional note + simple impact level.
     AI will enrich with professional classifications.
+    
+    Requirements:
+    - Minimum 1 photo (evidence_ids must have at least 1 item)
+    - Room must be 'open' (not 'no_defects')
     """
     import uuid
+    
+    # Validate minimum 1 photo
+    if not evidence.evidence_ids or len(evidence.evidence_ids) < 1:
+        raise HTTPException(
+            status_code=400, 
+            detail='נדרשת לפחות תמונה אחת לממצא'  # At least 1 photo required
+        )
     
     # Verify inspection exists and user has permission
     inspection = await db.inspections.find_one({'id': evidence.inspection_id}, {'_id': 0})
@@ -729,11 +740,18 @@ async def create_evidence_finding(
     if user['role'] == 'tenant' and inspection['tenant_id'] != user['id']:
         raise HTTPException(status_code=403, detail='Not authorized')
     
-    # If room_id provided, verify it exists
+    # If room_id provided, verify it exists and is open
     if evidence.room_id:
         room = await db.rooms.find_one({'id': evidence.room_id}, {'_id': 0})
         if not room:
             raise HTTPException(status_code=404, detail='Room not found')
+        
+        # Check if room is marked as 'no_defects'
+        if room.get('status') == 'no_defects':
+            raise HTTPException(
+                status_code=403, 
+                detail='חדר זה סומן כ"אין ליקויים". יש לפתוח אותו מחדש כדי להוסיף ממצאים.'
+            )
     
     finding_id = str(uuid.uuid4())
     
