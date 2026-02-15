@@ -577,9 +577,6 @@ const InspectionDetail = () => {
                           </div>
                           <div className="text-right">
                             <span className="font-medium text-base">{room.label}</span>
-                            <span className="text-sm text-slate-500 mr-2">
-                              (לפחות {room.min_media} תמונות)
-                            </span>
                           </div>
                         </div>
                       </button>
