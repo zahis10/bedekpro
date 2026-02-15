@@ -524,7 +524,7 @@ const InspectionDetail = () => {
                     id="room-select"
                     value={selectedRoom || ''}
                     onChange={(e) => setSelectedRoom(e.target.value)}
-                    className="w-full h-11 px-3 py-2 text-right bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary touch-manipulation appearance-none"
+                    className="w-full h-11 px-3 py-2 text-right bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary touch-manipulation "
                     data-testid="room-select"
                     style={{ 
                       pointerEvents: 'auto',
@@ -559,7 +559,7 @@ const InspectionDetail = () => {
                   id="category-select"
                   value={newFinding.category}
                   onChange={(e) => setNewFinding({ ...newFinding, category: e.target.value })}
-                  className="w-full h-11 px-3 py-2 text-right bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary touch-manipulation appearance-none"
+                  className="w-full h-11 px-3 py-2 text-right bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary touch-manipulation "
                   data-testid="category-select"
                   style={{ 
                     pointerEvents: 'auto',
@@ -591,7 +591,7 @@ const InspectionDetail = () => {
                   id="severity-select"
                   value={newFinding.severity}
                   onChange={(e) => setNewFinding({ ...newFinding, severity: e.target.value })}
-                  className="w-full h-11 px-3 py-2 text-right bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary touch-manipulation appearance-none"
+                  className="w-full h-11 px-3 py-2 text-right bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary touch-manipulation "
                   data-testid="severity-select"
                   style={{ 
                     pointerEvents: 'auto',
@@ -700,7 +700,7 @@ const InspectionDetail = () => {
                     id="room-type-select"
                     value={selectedRoomType}
                     onChange={(e) => setSelectedRoomType(e.target.value)}
-                    className="w-full h-11 px-3 py-2 text-right bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary touch-manipulation appearance-none"
+                    className="w-full h-11 px-3 py-2 text-right bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary touch-manipulation "
                     data-testid="room-type-select"
                     style={{ 
                       pointerEvents: 'auto',
