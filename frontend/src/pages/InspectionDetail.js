@@ -524,17 +524,8 @@ const InspectionDetail = () => {
                     id="room-select"
                     value={selectedRoom || ''}
                     onChange={(e) => setSelectedRoom(e.target.value)}
-                    className="w-full h-14 px-4 py-3 text-right text-base bg-white text-slate-900 border-2 border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary"
                     data-testid="room-select"
-                    style={{ 
-                      WebkitAppearance: 'menulist',
-                      appearance: 'menulist',
-                      fontSize: '16px',
-                      minHeight: '56px',
-                      touchAction: 'manipulation',
-                      position: 'relative',
-                      zIndex: 10
-                    }}
+                    className="w-full h-14 px-4 py-3 text-base bg-white text-slate-900 border-2 border-slate-300 rounded-lg"
                   >
                     <option value="">בחר חדר...</option>
                     {inspection.rooms.map((room) => (
