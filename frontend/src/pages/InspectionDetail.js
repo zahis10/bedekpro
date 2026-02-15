@@ -316,6 +316,42 @@ const InspectionDetail = () => {
     }
   }, []);
 
+  // Add room handler
+  const handleAddRoom = useCallback(async () => {
+    if (!selectedRoomType) {
+      toast.error('יש לבחור סוג חדר');
+      return;
+    }
+
+    const roomData = ROOM_TYPES.find(r => r.value === selectedRoomType);
+    if (!roomData) return;
+
+    setAddingRoom(true);
+    try {
+      await roomService.create({
+        inspection_id: id,
+        room_type: selectedRoomType,
+        name: roomData.label,
+        min_media_count: roomData.min_media
+      });
+      
+      setSelectedRoomType('');
+      setIsAddingRoom(false);
+      await loadInspection();
+      toast.success(`החדר "${roomData.label}" נוסף בהצלחה`);
+    } catch (error) {
+      toast.error('שגיאה בהוספת החדר');
+    } finally {
+      setAddingRoom(false);
+    }
+  }, [selectedRoomType, id]);
+
+  // Get rooms that haven't been added yet
+  const getAvailableRoomTypes = useCallback(() => {
+    const existingRoomTypes = inspection?.rooms?.map(r => r.room_type) || [];
+    return ROOM_TYPES.filter(rt => !existingRoomTypes.includes(rt.value));
+  }, [inspection?.rooms]);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
