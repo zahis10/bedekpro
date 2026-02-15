@@ -44,6 +44,17 @@ const SEVERITY_OPTIONS = [
   { value: 'high', label: 'גבוהה' }
 ];
 
+// Room types for adding rooms
+const ROOM_TYPES = [
+  { value: 'living_room', label: 'סלון', min_media: 4 },
+  { value: 'kitchen', label: 'מטבח', min_media: 4 },
+  { value: 'bedroom', label: 'חדר שינה', min_media: 3 },
+  { value: 'bathroom', label: 'חדר אמבטיה', min_media: 3 },
+  { value: 'balcony', label: 'מרפסת', min_media: 2 },
+  { value: 'entrance', label: 'כניסה', min_media: 2 },
+  { value: 'storage', label: 'מחסן', min_media: 2 }
+];
+
 const InspectionDetail = () => {
   const { id } = useParams();
   const { user } = useAuth();
