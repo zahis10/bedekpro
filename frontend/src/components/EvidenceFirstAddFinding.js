@@ -1,9 +1,8 @@
-import React, { useState, useRef, useCallback } from 'react';
-import { Camera, Upload, X, Plus, Loader2, AlertCircle, CheckCircle2, Mic, Image as ImageIcon } from 'lucide-react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { Camera, Upload, X, Plus, Loader2, AlertCircle, CheckCircle2, RefreshCw } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { toast } from 'sonner';
-import { mediaService } from '../services/api';
 
 // Room options for tenant (simple, with "not sure")
 const ROOM_OPTIONS = [
@@ -36,9 +35,13 @@ const IMPACT_OPTIONS = [
 ];
 
 /**
- * EvidenceFirstAddFinding - Two-step tenant flow
- * Step 1: Capture evidence (photos/videos)
- * Step 2: Simple metadata (room, category, impact)
+ * EvidenceFirstAddFinding - iOS-First Evidence Capture
+ * 
+ * Key fixes for iOS:
+ * 1. Uses native file input with capture="environment" for camera (most reliable on iOS)
+ * 2. Uploads immediately to backend and waits for confirmation
+ * 3. Shows thumbnails from server URLs (not local blob URLs)
+ * 4. No fake success toasts - only after backend confirms
  */
 const EvidenceFirstAddFinding = ({ 
   inspectionId, 
@@ -47,12 +50,12 @@ const EvidenceFirstAddFinding = ({
   onCancel 
 }) => {
   // Step management
-  const [step, setStep] = useState(1); // 1 = capture, 2 = metadata
+  const [step, setStep] = useState(1);
   
-  // Evidence state
-  const [capturedImages, setCapturedImages] = useState([]);
-  const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
+  // Evidence state - now stores server-confirmed uploads
+  const [uploadedImages, setUploadedImages] = useState([]);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState(null);
   
   // Metadata state
   const [selectedRoom, setSelectedRoom] = useState(null);
@@ -64,127 +67,161 @@ const EvidenceFirstAddFinding = ({
   // Submission state
   const [submitting, setSubmitting] = useState(false);
   
-  // Refs
-  const fileInputRef = useRef(null);
+  // Refs for file inputs
   const cameraInputRef = useRef(null);
+  const galleryInputRef = useRef(null);
 
-  // Handle file selection from gallery
-  const handleFileSelect = useCallback(async (event) => {
+  // Check if running in iframe (affects getUserMedia)
+  const isInIframe = typeof window !== 'undefined' && window.self !== window.top;
+
+  /**
+   * Upload a single file to backend and return server response
+   * Only returns success after backend confirms storage + media record creation
+   */
+  const uploadFileToServer = async (file) => {
+    const formData = new FormData();
+    formData.append('inspection_id', inspectionId);
+    formData.append('file', file);
+
+    console.log('[Upload] Starting upload:', {
+      filename: file.name,
+      size: file.size,
+      type: file.type,
+      inspection_id: inspectionId
+    });
+
+    const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/media/upload-evidence`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${localStorage.getItem('token')}`
+      },
+      body: formData
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('[Upload] Server error:', response.status, errorText);
+      throw new Error(`Upload failed: ${response.status}`);
+    }
+
+    const result = await response.json();
+    console.log('[Upload] Server response:', result);
+
+    // Validate server response has required fields
+    if (!result.id || !result.file_url) {
+      throw new Error('Server response missing required fields');
+    }
+
+    return result;
+  };
+
+  /**
+   * Handle file selection (camera or gallery)
+   * Immediately uploads to server and waits for confirmation
+   */
+  const handleFileCapture = useCallback(async (event, source) => {
     const files = Array.from(event.target.files || []);
     if (files.length === 0) return;
-    
-    setUploading(true);
-    setUploadProgress(0);
-    
-    const newImages = [];
-    
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      
-      // Create local preview
-      const previewUrl = URL.createObjectURL(file);
-      
+
+    setIsUploading(true);
+    setUploadError(null);
+
+    console.log(`[${source}] Processing ${files.length} file(s)`);
+
+    const successfulUploads = [];
+    const failedUploads = [];
+
+    for (const file of files) {
       try {
+        // Validate file before upload
+        if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
+          console.warn('[Upload] Skipping non-media file:', file.type);
+          continue;
+        }
+
+        if (file.size === 0) {
+          console.error('[Upload] Empty file detected');
+          failedUploads.push({ file, error: 'Empty file' });
+          continue;
+        }
+
+        if (file.size > 50 * 1024 * 1024) { // 50MB limit
+          console.error('[Upload] File too large:', file.size);
+          failedUploads.push({ file, error: 'File too large (max 50MB)' });
+          continue;
+        }
+
         // Upload to server
-        // For now, we'll store locally and upload on submit
-        newImages.push({
-          id: `local-${Date.now()}-${i}`,
-          file: file,
-          previewUrl: previewUrl,
-          uploaded: false
+        const serverResult = await uploadFileToServer(file);
+
+        successfulUploads.push({
+          id: serverResult.id,
+          serverUrl: serverResult.file_url,
+          thumbnailUrl: serverResult.thumbnail_url || serverResult.file_url,
+          filename: file.name,
+          uploadedAt: new Date().toISOString()
         });
-        
-        setUploadProgress(Math.round(((i + 1) / files.length) * 100));
+
+        console.log('[Upload] Success:', serverResult.id);
       } catch (error) {
-        console.error('Upload error:', error);
-        toast.error(`שגיאה בהעלאת ${file.name}`);
+        console.error('[Upload] Failed:', error);
+        failedUploads.push({ file, error: error.message });
       }
     }
-    
-    setCapturedImages(prev => [...prev, ...newImages]);
-    setUploading(false);
-    
-    // Reset input
-    event.target.value = '';
-  }, []);
 
-  // Handle camera capture
-  const handleCameraCapture = useCallback(async (event) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    
-    const previewUrl = URL.createObjectURL(file);
-    
-    setCapturedImages(prev => [...prev, {
-      id: `camera-${Date.now()}`,
-      file: file,
-      previewUrl: previewUrl,
-      uploaded: false
-    }]);
-    
-    toast.success('תמונה צולמה בהצלחה');
-    
-    // Reset input
-    event.target.value = '';
-  }, []);
+    // Update state with successful uploads
+    if (successfulUploads.length > 0) {
+      setUploadedImages(prev => [...prev, ...successfulUploads]);
+      toast.success(`${successfulUploads.length} תמונה/ות הועלו בהצלחה`);
+    }
 
-  // Remove image
+    // Show errors for failed uploads
+    if (failedUploads.length > 0) {
+      setUploadError(`${failedUploads.length} קבצים לא הועלו`);
+      toast.error(`שגיאה בהעלאת ${failedUploads.length} קבצים`);
+    }
+
+    setIsUploading(false);
+    
+    // Reset input to allow re-selection of same file
+    event.target.value = '';
+  }, [inspectionId]);
+
+  // Remove an uploaded image
   const handleRemoveImage = useCallback((imageId) => {
-    setCapturedImages(prev => {
-      const image = prev.find(img => img.id === imageId);
-      if (image?.previewUrl) {
-        URL.revokeObjectURL(image.previewUrl);
-      }
-      return prev.filter(img => img.id !== imageId);
-    });
+    setUploadedImages(prev => prev.filter(img => img.id !== imageId));
+    // Note: We could add a backend delete call here if needed
   }, []);
 
   // Go to step 2
   const handleContinueToMetadata = useCallback(() => {
-    if (capturedImages.length === 0) {
+    if (uploadedImages.length === 0) {
       toast.error('יש להוסיף לפחות תמונה אחת');
       return;
     }
     setStep(2);
-  }, [capturedImages]);
+  }, [uploadedImages]);
 
-  // Submit finding
+  // Submit finding with all data
   const handleSubmit = useCallback(async () => {
-    if (capturedImages.length === 0) {
+    if (uploadedImages.length === 0) {
       toast.error('יש להוסיף לפחות תמונה אחת');
       return;
     }
-    
+
     setSubmitting(true);
-    
+
     try {
-      // First, upload all images and get their IDs
-      const uploadedIds = [];
-      
-      for (const img of capturedImages) {
-        if (!img.uploaded && img.file) {
-          try {
-            // Upload to a temporary room or directly to finding
-            const result = await mediaService.uploadToFinding(inspectionId, img.file);
-            uploadedIds.push(result.id);
-          } catch (err) {
-            console.error('Upload error:', err);
-            // Continue with other uploads
-          }
-        } else if (img.serverId) {
-          uploadedIds.push(img.serverId);
-        }
-      }
-      
       // Find room_id if a specific room was selected
       let roomId = null;
       if (selectedRoom && selectedRoom !== 'not_sure') {
         const matchingRoom = existingRooms.find(r => 
-          r.room_type === selectedRoom || r.name === ROOM_OPTIONS.find(ro => ro.value === selectedRoom)?.label
+          r.room_type === selectedRoom || 
+          r.name === ROOM_OPTIONS.find(ro => ro.value === selectedRoom)?.label
         );
         roomId = matchingRoom?.id || null;
       }
-      
+
       // Create the evidence finding
       const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/evidence-findings`, {
         method: 'POST',
@@ -200,26 +237,35 @@ const EvidenceFirstAddFinding = ({
           tenant_note: tenantNote || null,
           tenant_impact: selectedImpact,
           is_safety_concern: isSafetyConcern,
-          evidence_ids: uploadedIds
+          evidence_ids: uploadedImages.map(img => img.id)
         })
       });
-      
+
       if (!response.ok) {
         throw new Error('Failed to create finding');
       }
-      
-      toast.success('הממצא נוסף בהצלחה! מעבד...');
+
+      const result = await response.json();
+      console.log('[Submit] Finding created:', result.id);
+
+      toast.success('הממצא נשמר בהצלחה!');
       
       if (onSuccess) {
         onSuccess();
       }
     } catch (error) {
-      console.error('Submit error:', error);
+      console.error('[Submit] Error:', error);
       toast.error('שגיאה בשמירת הממצא. נסה שוב.');
     } finally {
       setSubmitting(false);
     }
-  }, [capturedImages, inspectionId, selectedRoom, selectedCategory, selectedImpact, isSafetyConcern, tenantNote, existingRooms, onSuccess]);
+  }, [uploadedImages, inspectionId, selectedRoom, selectedCategory, selectedImpact, isSafetyConcern, tenantNote, existingRooms, onSuccess]);
+
+  // Retry failed upload
+  const handleRetryUpload = useCallback(() => {
+    setUploadError(null);
+    galleryInputRef.current?.click();
+  }, []);
 
   // Chip component for selections
   const SelectionChip = ({ selected, onClick, children, testId }) => (
@@ -264,91 +310,149 @@ const EvidenceFirstAddFinding = ({
       {/* Step 1: Capture Evidence */}
       {step === 1 && (
         <div className="space-y-6">
-          {/* Capture buttons */}
+          {/* iOS-friendly capture buttons */}
           <div className="grid grid-cols-2 gap-3">
-            {/* Camera button */}
-            <button
-              type="button"
-              onClick={() => cameraInputRef.current?.click()}
-              className="flex flex-col items-center justify-center gap-2 p-6 bg-primary/10 border-2 border-primary/30 rounded-xl hover:bg-primary/20 transition-colors"
-              style={{ minHeight: '120px', touchAction: 'manipulation' }}
-              data-testid="capture-camera-btn"
-            >
-              <Camera className="w-10 h-10 text-primary" />
-              <span className="text-sm font-medium text-primary">צלם עכשיו</span>
-            </button>
-            <input
-              ref={cameraInputRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              onChange={handleCameraCapture}
-              className="hidden"
-            />
+            {/* Camera button - uses native file input with capture */}
+            <div className="relative">
+              <input
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={(e) => handleFileCapture(e, 'camera')}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                disabled={isUploading}
+                data-testid="camera-input"
+              />
+              <div 
+                className={`flex flex-col items-center justify-center gap-2 p-6 rounded-xl transition-colors ${
+                  isUploading 
+                    ? 'bg-slate-100 border-2 border-slate-200' 
+                    : 'bg-primary/10 border-2 border-primary/30 hover:bg-primary/20'
+                }`}
+                style={{ minHeight: '120px' }}
+              >
+                {isUploading ? (
+                  <Loader2 className="w-10 h-10 text-slate-400 animate-spin" />
+                ) : (
+                  <Camera className="w-10 h-10 text-primary" />
+                )}
+                <span className={`text-sm font-medium ${isUploading ? 'text-slate-400' : 'text-primary'}`}>
+                  צלם עכשיו
+                </span>
+              </div>
+            </div>
 
-            {/* Gallery button */}
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="flex flex-col items-center justify-center gap-2 p-6 bg-slate-100 border-2 border-slate-200 rounded-xl hover:bg-slate-200 transition-colors"
-              style={{ minHeight: '120px', touchAction: 'manipulation' }}
-              data-testid="upload-gallery-btn"
-            >
-              <Upload className="w-10 h-10 text-slate-600" />
-              <span className="text-sm font-medium text-slate-600">העלה מהגלריה</span>
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={handleFileSelect}
-              className="hidden"
-            />
+            {/* Gallery button - allows multiple selection */}
+            <div className="relative">
+              <input
+                ref={galleryInputRef}
+                type="file"
+                accept="image/*,video/*"
+                multiple
+                onChange={(e) => handleFileCapture(e, 'gallery')}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                disabled={isUploading}
+                data-testid="gallery-input"
+              />
+              <div 
+                className={`flex flex-col items-center justify-center gap-2 p-6 rounded-xl transition-colors ${
+                  isUploading 
+                    ? 'bg-slate-100 border-2 border-slate-200' 
+                    : 'bg-slate-100 border-2 border-slate-200 hover:bg-slate-200'
+                }`}
+                style={{ minHeight: '120px' }}
+              >
+                {isUploading ? (
+                  <Loader2 className="w-10 h-10 text-slate-400 animate-spin" />
+                ) : (
+                  <Upload className="w-10 h-10 text-slate-600" />
+                )}
+                <span className={`text-sm font-medium ${isUploading ? 'text-slate-400' : 'text-slate-600'}`}>
+                  העלה מהגלריה
+                </span>
+              </div>
+            </div>
           </div>
 
-          {/* Upload progress */}
-          {uploading && (
+          {/* Upload status */}
+          {isUploading && (
             <div className="flex items-center gap-3 p-3 bg-blue-50 rounded-lg">
               <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />
-              <span className="text-sm text-blue-700">מעלה... {uploadProgress}%</span>
+              <span className="text-sm text-blue-700">מעלה תמונות לשרת...</span>
             </div>
           )}
 
-          {/* Captured images thumbnails */}
-          {capturedImages.length > 0 && (
+          {/* Upload error with retry */}
+          {uploadError && (
+            <div className="flex items-center justify-between p-3 bg-red-50 border border-red-200 rounded-lg">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-5 h-5 text-red-600" />
+                <span className="text-sm text-red-700">{uploadError}</span>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleRetryUpload}
+                className="text-red-600 hover:text-red-700"
+              >
+                <RefreshCw className="w-4 h-4 ml-1" />
+                נסה שוב
+              </Button>
+            </div>
+          )}
+
+          {/* Uploaded images thumbnails - from server URLs */}
+          {uploadedImages.length > 0 && (
             <div>
-              <p className="text-sm font-medium text-slate-700 mb-2">
-                {capturedImages.length} תמונות נבחרו
-              </p>
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-sm font-medium text-slate-700">
+                  {uploadedImages.length} תמונות הועלו בהצלחה
+                </p>
+                <CheckCircle2 className="w-5 h-5 text-green-600" />
+              </div>
               <div className="grid grid-cols-4 gap-2">
-                {capturedImages.map((img) => (
-                  <div key={img.id} className="relative aspect-square">
+                {uploadedImages.map((img) => (
+                  <div key={img.id} className="relative aspect-square group">
                     <img
-                      src={img.previewUrl}
+                      src={img.thumbnailUrl || img.serverUrl}
                       alt="Evidence"
-                      className="w-full h-full object-cover rounded-lg"
+                      className="w-full h-full object-cover rounded-lg border border-slate-200"
+                      onError={(e) => {
+                        console.error('[Thumbnail] Load error:', img.thumbnailUrl);
+                        e.target.src = '/placeholder-image.png';
+                      }}
                     />
                     <button
                       type="button"
                       onClick={() => handleRemoveImage(img.id)}
-                      className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center shadow-md"
+                      className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
                       style={{ touchAction: 'manipulation' }}
+                      data-testid={`remove-image-${img.id}`}
                     >
                       <X className="w-4 h-4" />
                     </button>
+                    {/* Server ID indicator */}
+                    <div className="absolute bottom-1 right-1 bg-green-500 text-white text-xs px-1 rounded">
+                      ✓
+                    </div>
                   </div>
                 ))}
                 
                 {/* Add more button */}
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="aspect-square border-2 border-dashed border-slate-300 rounded-lg flex items-center justify-center text-slate-400 hover:border-slate-400 hover:text-slate-500"
-                  style={{ touchAction: 'manipulation' }}
-                >
-                  <Plus className="w-6 h-6" />
-                </button>
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept="image/*,video/*"
+                    multiple
+                    onChange={(e) => handleFileCapture(e, 'gallery')}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                    disabled={isUploading}
+                  />
+                  <div className="aspect-square border-2 border-dashed border-slate-300 rounded-lg flex items-center justify-center text-slate-400 hover:border-slate-400 hover:text-slate-500">
+                    <Plus className="w-6 h-6" />
+                  </div>
+                </div>
               </div>
             </div>
           )}
@@ -371,12 +475,29 @@ const EvidenceFirstAddFinding = ({
           {/* Continue button */}
           <Button
             onClick={handleContinueToMetadata}
-            disabled={capturedImages.length === 0}
+            disabled={uploadedImages.length === 0 || isUploading}
             className="w-full h-14 text-base font-medium"
             data-testid="continue-to-step2-btn"
           >
-            {capturedImages.length === 0 ? 'הוסף תמונות קודם' : 'המשך לשלב הבא'}
+            {isUploading ? (
+              <>
+                <Loader2 className="w-5 h-5 ml-2 animate-spin" />
+                מעלה...
+              </>
+            ) : uploadedImages.length === 0 ? (
+              'הוסף תמונות קודם'
+            ) : (
+              'המשך לשלב הבא'
+            )}
           </Button>
+
+          {/* Iframe warning */}
+          {isInIframe && (
+            <p className="text-xs text-amber-600 text-center">
+              <AlertCircle className="w-3 h-3 inline ml-1" />
+              לחץ על "צלם עכשיו" לפתיחת המצלמה
+            </p>
+          )}
         </div>
       )}
 
@@ -387,7 +508,7 @@ const EvidenceFirstAddFinding = ({
           <div className="flex items-center gap-3 p-3 bg-green-50 border border-green-200 rounded-lg">
             <CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0" />
             <span className="text-sm text-green-800">
-              {capturedImages.length} תמונות צורפו
+              {uploadedImages.length} תמונות מוכנות
             </span>
             <Button
               variant="link"
@@ -397,6 +518,18 @@ const EvidenceFirstAddFinding = ({
             >
               ערוך
             </Button>
+          </div>
+
+          {/* Thumbnails preview */}
+          <div className="flex gap-2 overflow-x-auto pb-2">
+            {uploadedImages.map((img) => (
+              <img
+                key={img.id}
+                src={img.thumbnailUrl || img.serverUrl}
+                alt="Evidence"
+                className="w-16 h-16 object-cover rounded-lg flex-shrink-0 border border-slate-200"
+              />
+            ))}
           </div>
 
           {/* Room selection */}
