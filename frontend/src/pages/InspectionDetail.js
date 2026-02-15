@@ -234,20 +234,20 @@ const InspectionDetail = () => {
         {/* Rooms and Findings */}
         <div className="space-y-6">
           {inspection.rooms?.map((room) => (
-            <Card key={room.id} className=\"p-6\" data-testid={`room-${room.id}`}>
-              <h3 className=\"text-xl font-semibold text-slate-900 mb-4\">{room.name}</h3>
+            <Card key={room.id} className="p-6" data-testid={`room-${room.id}`}>
+              <h3 className="text-xl font-semibold text-slate-900 mb-4">{room.name}</h3>
 
               {/* Media */}
               {room.media?.length > 0 && (
-                <div className=\"mb-6\">
-                  <p className=\"text-sm font-medium text-slate-700 mb-3\">תמונות ({room.media.length})</p>
-                  <div className=\"grid grid-cols-3 md:grid-cols-5 gap-3\">
+                <div className="mb-6">
+                  <p className="text-sm font-medium text-slate-700 mb-3">תמונות ({room.media.length})</p>
+                  <div className="grid grid-cols-3 md:grid-cols-5 gap-3">
                     {room.media.map((media) => (
-                      <div key={media.id} className=\"aspect-square bg-slate-100 rounded-lg overflow-hidden\">
+                      <div key={media.id} className="aspect-square bg-slate-100 rounded-lg overflow-hidden">
                         <img
                           src={media.thumbnail_url}
-                          alt=\"Room media\"
-                          className=\"w-full h-full object-cover\"
+                          alt="Room media"
+                          className="w-full h-full object-cover"
                         />
                       </div>
                     ))}
@@ -257,8 +257,8 @@ const InspectionDetail = () => {
 
               {/* Findings */}
               {room.findings?.length > 0 && (
-                <div className=\"space-y-4\">
-                  <p className=\"text-sm font-medium text-slate-700\">ממצאים ({room.findings.length})</p>
+                <div className="space-y-4">
+                  <p className="text-sm font-medium text-slate-700">ממצאים ({room.findings.length})</p>
 
                   {room.findings.map((finding) => (
                     <div
