@@ -85,6 +85,20 @@ export const mediaService = {
       }
     });
     return response.data;
+  },
+
+  async uploadToFinding(inspectionId, file) {
+    const formData = new FormData();
+    formData.append('inspection_id', inspectionId);
+    formData.append('file', file);
+
+    const response = await axios.post(`${API}/media/upload-evidence`, formData, {
+      headers: {
+        ...getAuthHeader(),
+        'Content-Type': 'multipart/form-data'
+      }
+    });
+    return response.data;
   }
 };
 
