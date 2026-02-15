@@ -178,7 +178,7 @@ Property delivered in clean condition.
     print(f"  ✓ Created {clause_citations_created} contract citations")
     
     # Step 7: Generate acceptance report
-    print(\"\\n[7/7] Generating acceptance report...\")
+    print("\n[7/7] Generating acceptance report...")
     
     results = {
         'test_date': datetime.now(timezone.utc).isoformat(),
@@ -203,7 +203,7 @@ Property delivered in clean condition.
     with open(results_file, 'w', encoding='utf-8') as f:
         json.dump(results, f, ensure_ascii=False, indent=2)
     
-    print(f\"  ✓ Results saved: {results_file}\")
+    print(f"  ✓ Results saved: {results_file}")
     
     # Print summary
     print(\"\\n\" + \"=\"*70)
