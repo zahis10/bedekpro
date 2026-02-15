@@ -241,7 +241,7 @@ Grand Total: 1345.91
 
 ## Staging URLs
 
-**Application:** https://proreview.preview.emergentagent.com
+**Application:** https://bedekpro-inspect.preview.emergentagent.com
 
 **Generated PDF Locations:**
 - Demo PDFs: `/app/backend/reports/demo_report_*.pdf`
