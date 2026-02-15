@@ -98,9 +98,9 @@ class StorageService:
                     # For videos, use same file as thumbnail for now
                     thumbnail_name = unique_name
                 
-                # Return local URLs
-                file_url = f"/uploads/{unique_name}"
-                thumbnail_url = f"/uploads/{thumbnail_name}"
+                # Return local URLs with /api prefix for proper routing through ingress
+                file_url = f"/api/uploads/{unique_name}"
+                thumbnail_url = f"/api/uploads/{thumbnail_name}"
                 
                 logger.info(f"[UPLOAD:COMPLETE] file_url={file_url}, thumbnail_url={thumbnail_url}, checksum={checksum}")
                 
