@@ -32,36 +32,39 @@ Build a full-stack application named "BedekPro" - a home inspection tool for ten
 
 ## Implementation Status
 
-### ✅ COMPLETED - P0 Add Finding Form Contrast/Data Bug (Feb 15, 2026)
+### ✅ COMPLETED - P0 Add Finding Form Contrast/Data Bug + Add Room Feature (Feb 15, 2026)
 
-**Issue:** Add Finding modal on mobile had:
-1. Low contrast - white/light text on light background (labels, selected values unreadable)
-2. Dropdowns showing "אין אפשרויות" (no options) on some devices
+**Issues Fixed:**
+1. **Dark theme causing unreadable text** - Cards had dark navy backgrounds
+2. **No way to add rooms** - Inspections with no rooms couldn't proceed
+3. **Low contrast in form elements** - White text on white background
 
 **Root Cause:** 
-- CSS variables defined dark theme colors (`--foreground: 210 40% 98%` = light text)
-- Form elements inherited these causing white text on white background
+CSS variables in `:root` were set to dark theme colors (`--card: 222.2 84% 4.9%` = dark navy)
 
 **Fix Applied:**
-1. Added explicit inline styles forcing dark text colors (`color: #1e293b`)
-2. Added CSS overrides in `index.css` with `!important` for form elements
-3. Changed from Shadcn `<Label>` to native `<label>` with explicit color classes
-4. Added iOS Safari fix with `-webkit-appearance: none` and custom dropdown arrow
-5. Added helper text showing available options count
-6. Added validation summary message when fields missing
-7. Added fallback message when no rooms exist: "אין חדרים בבדיקה זו"
+1. **Changed CSS variables to LIGHT theme:**
+   - `--background: 210 40% 98%` (light gray)
+   - `--foreground: 222.2 84% 4.9%` (dark text)
+   - `--card: 0 0% 100%` (white)
+   - `--card-foreground: 222.2 84% 4.9%` (dark text)
+2. **Added "Add Room" functionality:**
+   - New "הוסף חדר" (Add Room) button in draft actions bar
+   - Room type dropdown with 7 options (סלון, מטבח, חדר שינה, etc.)
+   - Backend endpoint `POST /api/rooms` created
+3. **Form contrast fixes** maintained from previous fix
 
 **Files Changed:**
-- `/app/frontend/src/pages/InspectionDetail.js` (+105 lines)
-- `/app/frontend/src/index.css` (+38 lines - form element overrides)
+- `/app/frontend/src/index.css` (CSS variables changed to light theme)
+- `/app/frontend/src/pages/InspectionDetail.js` (+100 lines - Add Room feature)
+- `/app/backend/server.py` (+40 lines - POST /rooms endpoint)
 
 **Acceptance Criteria Met:**
-- ✅ Labels clearly visible on mobile (dark text `text-slate-800`)
-- ✅ Room dropdown shows 3 options (סלון, מטבח, חדר שינה)
-- ✅ Category dropdown shows 9 options
-- ✅ Severity dropdown shows 3 options (נמוכה, בינונית, גבוהה)
-- ✅ Selected values visible with dark text
-- ✅ Can complete full flow: select room → category → severity → description → submit
+- ✅ All text clearly readable on mobile (dark on white)
+- ✅ Cards have white backgrounds
+- ✅ Can add rooms to inspection (סלון, מטבח, etc.)
+- ✅ Can then add findings to newly added rooms
+- ✅ Full flow working: Add Room → Add Finding → Save
 
 ---
 
