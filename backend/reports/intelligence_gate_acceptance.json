@@ -1,0 +1,17 @@
+{
+  "test_date": "2026-02-15T07:55:09.090800+00:00",
+  "inspection_id": "a7e9e6ec-d01f-4cbc-b75a-ed96b99d699b",
+  "regulations_seeded": 2,
+  "document_uploaded": "206cc811-3ccd-43d5-84e4-8b9d04558240",
+  "clauses_extracted": 0,
+  "total_findings": 4,
+  "regulation_citations": 3,
+  "clause_citations": 0,
+  "acceptance_criteria": {
+    "one_real_inspection": true,
+    "three_plus_regulation_mappings": true,
+    "three_plus_clause_mappings": false,
+    "full_audit_trail": true,
+    "pdf_with_citations": "Pending PDF generation"
+  }
+}
