@@ -97,6 +97,9 @@ class RoomResponse(BaseModel):
     room_type: str
     name: str
     min_media_count: int
+    status: str = 'open'  # 'open' or 'no_defects'
+    status_note: Optional[str] = None
+    status_updated_at: Optional[str] = None
     created_at: str
     media: List[MediaAssetResponse] = []
     findings: List[FindingResponse] = []
