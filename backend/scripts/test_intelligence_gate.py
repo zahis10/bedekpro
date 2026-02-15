@@ -173,9 +173,9 @@ Property delivered in clean condition.
                 )
                 
                 clause_citations_created += 1
-                print(f\"  ✓ Mapped finding to clause {clause.get('clause_number', 'N/A')}\")
+                print(f"  ✓ Mapped finding to clause {clause.get('clause_number', 'N/A')}")
     
-    print(f\"  ✓ Created {clause_citations_created} contract citations\")
+    print(f"  ✓ Created {clause_citations_created} contract citations")
     
     # Step 7: Generate acceptance report
     print(\"\\n[7/7] Generating acceptance report...\")
