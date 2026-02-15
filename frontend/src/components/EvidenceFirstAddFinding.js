@@ -154,15 +154,25 @@ const EvidenceFirstAddFinding = ({
         // Upload to server
         const serverResult = await uploadFileToServer(file);
 
+        // Build full URLs from server-returned paths
+        const backendUrl = process.env.REACT_APP_BACKEND_URL || '';
+        const fullFileUrl = serverResult.file_url.startsWith('http') 
+          ? serverResult.file_url 
+          : `${backendUrl}${serverResult.file_url}`;
+        const fullThumbnailUrl = (serverResult.thumbnail_url || serverResult.file_url).startsWith('http')
+          ? (serverResult.thumbnail_url || serverResult.file_url)
+          : `${backendUrl}${serverResult.thumbnail_url || serverResult.file_url}`;
+
         successfulUploads.push({
           id: serverResult.id,
-          serverUrl: serverResult.file_url,
-          thumbnailUrl: serverResult.thumbnail_url || serverResult.file_url,
+          serverUrl: fullFileUrl,
+          thumbnailUrl: fullThumbnailUrl,
+          checksum: serverResult.checksum,
           filename: file.name,
-          uploadedAt: new Date().toISOString()
+          uploadedAt: serverResult.created_at || new Date().toISOString()
         });
 
-        console.log('[Upload] Success:', serverResult.id);
+        console.log('[Upload] Success:', serverResult.id, 'checksum:', serverResult.checksum);
       } catch (error) {
         console.error('[Upload] Failed:', error);
         failedUploads.push({ file, error: error.message });
