@@ -916,7 +916,8 @@ const InspectionDetail = () => {
                 </div>
               )}
             </Card>
-          ))}
+            );
+          })}
         </div>
 
         {/* Reviewer Bulk Actions */}
