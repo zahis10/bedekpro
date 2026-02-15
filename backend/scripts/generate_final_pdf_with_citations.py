@@ -167,21 +167,21 @@ async def generate_pdf_with_citations():
     print("\n[4/4] Generating PDF with citations appendix...")
     template = HebrewPDFTemplate()
     
-    pdf_filename = f\"inspection_{inspection_id}_with_citations.pdf\"
+    pdf_filename = f"inspection_{inspection_id}_with_citations.pdf"
     pdf_path = template.generate_report(report_data, pdf_filename)
     
-    print(f\"  ✓ PDF generated: {pdf_path}\")
+    print(f"  ✓ PDF generated: {pdf_path}")
     
     # Get file info
     file_size = os.path.getsize(pdf_path)
-    print(f\"  ✓ File size: {file_size / 1024:.1f} KB\")
+    print(f"  ✓ File size: {file_size / 1024:.1f} KB")
     
     # Count pages
     try:
         from PyPDF2 import PdfReader
         reader = PdfReader(pdf_path)
         page_count = len(reader.pages)
-        print(f\"  ✓ Total pages: {page_count}\")
+        print(f"  ✓ Total pages: {page_count}")
     except:
         page_count = 'Unknown'
     
@@ -198,19 +198,19 @@ async def generate_pdf_with_citations():
     with open(results_file, 'w', encoding='utf-8') as f:
         json.dump(test_results, f, ensure_ascii=False, indent=2)
     
-    print(f\"  ✓ Updated results: {results_file}\")
+    print(f"  ✓ Updated results: {results_file}")
     
-    print(\"\\n\" + \"=\"*70)
-    print(\"✅ 5/5 ACCEPTANCE CRITERIA FULLY MET\")
-    print(\"=\"*70)
+    print("\n" + "="*70)
+    print("✅ 5/5 ACCEPTANCE CRITERIA FULLY MET")
+    print("="*70)
     print()
-    print(\"Final PDF includes:\")
-    print(\"  ✓ Contract & regulation references appendix\")
-    print(\"  ✓ Audit trail with checksums\")
-    print(\"  ✓ Full Hebrew RTL formatting\")
-    print(\"  ✓ Citation links for all key findings\")
+    print("Final PDF includes:")
+    print("  ✓ Contract & regulation references appendix")
+    print("  ✓ Audit trail with checksums")
+    print("  ✓ Full Hebrew RTL formatting")
+    print("  ✓ Citation links for all key findings")
     print()
-    print(f\"Final PDF: {pdf_path}\")
+    print(f"Final PDF: {pdf_path}")
     print()
     
     client.close()
