@@ -96,7 +96,8 @@ class FindingCreate(BaseModel):
     category: str
     description: str
     severity: str
-    confidence: str
+    confidence: Optional[str] = 'high'
+    ai_generated: Optional[bool] = False
 
 class FindingUpdate(BaseModel):
     category: Optional[str] = None
