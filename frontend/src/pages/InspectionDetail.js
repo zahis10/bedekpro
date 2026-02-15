@@ -205,26 +205,26 @@ const InspectionDetail = () => {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Property Info */}
-        <Card className=\"p-6 mb-6\">
-          <h2 className=\"text-lg font-semibold text-slate-900 mb-4\">פרטי הנכס</h2>
-          <div className=\"grid grid-cols-2 md:grid-cols-4 gap-4 text-sm\">
+        <Card className="p-6 mb-6">
+          <h2 className="text-lg font-semibold text-slate-900 mb-4">פרטי הנכס</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
             <div>
-              <p className=\"text-slate-500\">כתובת</p>
-              <p className=\"font-medium text-slate-900\">{inspection.property?.address}</p>
+              <p className="text-slate-500">כתובת</p>
+              <p className="font-medium text-slate-900">{inspection.property?.address}</p>
             </div>
             <div>
-              <p className=\"text-slate-500\">דירה</p>
-              <p className=\"font-medium text-slate-900\">{inspection.property?.apt_number}</p>
+              <p className="text-slate-500">דירה</p>
+              <p className="font-medium text-slate-900">{inspection.property?.apt_number}</p>
             </div>
             <div>
-              <p className=\"text-slate-500\">תאריך מסירה</p>
-              <p className=\"font-medium text-slate-900\">
+              <p className="text-slate-500">תאריך מסירה</p>
+              <p className="font-medium text-slate-900">
                 {new Date(inspection.handover_date).toLocaleDateString('he-IL')}
               </p>
             </div>
             <div>
-              <p className=\"text-slate-500\">תאריך יצירה</p>
-              <p className=\"font-medium text-slate-900\">
+              <p className="text-slate-500">תאריך יצירה</p>
+              <p className="font-medium text-slate-900">
                 {new Date(inspection.created_at).toLocaleDateString('he-IL')}
               </p>
             </div>
@@ -232,7 +232,7 @@ const InspectionDetail = () => {
         </Card>
 
         {/* Rooms and Findings */}
-        <div className=\"space-y-6\">
+        <div className="space-y-6">
           {inspection.rooms?.map((room) => (
             <Card key={room.id} className=\"p-6\" data-testid={`room-${room.id}`}>
               <h3 className=\"text-xl font-semibold text-slate-900 mb-4\">{room.name}</h3>
