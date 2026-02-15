@@ -534,6 +534,153 @@ async def delete_finding(
     await audit_service.log('finding', finding_id, 'delete', user['id'], {})
     
     return {'message': 'Finding deleted successfully'}
+
+# NEW: Evidence-first tenant finding endpoint
+@api_router.post("/evidence-findings", response_model=EvidenceFindingResponse)
+async def create_evidence_finding(
+    evidence: TenantEvidenceCreate,
+    user: dict = Depends(get_current_user)
+):
+    """
+    Create a finding with evidence-first approach.
+    Tenant provides: photos + optional note + simple impact level.
+    AI will enrich with professional classifications.
+    """
+    import uuid
+    
+    # Verify inspection exists and user has permission
+    inspection = await db.inspections.find_one({'id': evidence.inspection_id}, {'_id': 0})
+    if not inspection:
+        raise HTTPException(status_code=404, detail='Inspection not found')
+    
+    if inspection['status'] != 'draft':
+        raise HTTPException(status_code=403, detail='Can only add findings to draft inspections')
+    
+    if user['role'] == 'tenant' and inspection['tenant_id'] != user['id']:
+        raise HTTPException(status_code=403, detail='Not authorized')
+    
+    # If room_id provided, verify it exists
+    if evidence.room_id:
+        room = await db.rooms.find_one({'id': evidence.room_id}, {'_id': 0})
+        if not room:
+            raise HTTPException(status_code=404, detail='Room not found')
+    
+    finding_id = str(uuid.uuid4())
+    
+    # Create initial AI suggestions placeholder (will be filled by background job)
+    ai_suggestions = {
+        'suggested_room': evidence.room_guess,
+        'suggested_category': evidence.category_guess,
+        'suggested_severity': 'medium' if evidence.tenant_impact == 'medium' else ('high' if evidence.tenant_impact == 'high' or evidence.is_safety_concern else 'low'),
+        'suggested_description': evidence.tenant_note,
+        'standard_refs': [],
+        'clause_refs': [],
+        'confidence': 'low',
+        'requires_reviewer': True
+    }
+    
+    finding_doc = {
+        'id': finding_id,
+        'inspection_id': evidence.inspection_id,
+        'room_id': evidence.room_id,
+        'room_guess': evidence.room_guess,
+        'category_guess': evidence.category_guess,
+        'tenant_note': evidence.tenant_note,
+        'tenant_impact': evidence.tenant_impact,
+        'is_safety_concern': evidence.is_safety_concern,
+        'evidence_ids': evidence.evidence_ids,
+        'ai_suggestions': ai_suggestions,
+        'reviewer_final': None,
+        'status': 'pending_review',  # Will change to 'processing' when AI runs
+        'created_at': datetime.now(timezone.utc).isoformat(),
+        'updated_at': datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.evidence_findings.insert_one(finding_doc)
+    await audit_service.log('evidence_finding', finding_id, 'create', user['id'], {
+        'inspection_id': evidence.inspection_id,
+        'room_guess': evidence.room_guess,
+        'evidence_count': len(evidence.evidence_ids)
+    })
+    
+    # Fetch evidence media
+    evidence_media = []
+    if evidence.evidence_ids:
+        for eid in evidence.evidence_ids:
+            media = await db.media_assets.find_one({'id': eid}, {'_id': 0})
+            if media:
+                evidence_media.append(MediaAssetResponse(**media))
+    
+    response_data = {k: v for k, v in finding_doc.items() if k != '_id'}
+    response_data['evidence'] = evidence_media
+    response_data['ai_suggestions'] = AISuggestion(**ai_suggestions) if ai_suggestions else None
+    
+    return EvidenceFindingResponse(**response_data)
+
+@api_router.get("/inspections/{inspection_id}/evidence-findings")
+async def get_evidence_findings(
+    inspection_id: str,
+    user: dict = Depends(get_current_user)
+):
+    """Get all evidence-based findings for an inspection"""
+    inspection = await db.inspections.find_one({'id': inspection_id}, {'_id': 0})
+    if not inspection:
+        raise HTTPException(status_code=404, detail='Inspection not found')
+    
+    # Check permission
+    if user['role'] == 'tenant' and inspection['tenant_id'] != user['id']:
+        raise HTTPException(status_code=403, detail='Not authorized')
+    
+    findings = await db.evidence_findings.find({'inspection_id': inspection_id}, {'_id': 0}).to_list(100)
+    
+    # Enrich with evidence media
+    result = []
+    for f in findings:
+        evidence_media = []
+        for eid in f.get('evidence_ids', []):
+            media = await db.media_assets.find_one({'id': eid}, {'_id': 0})
+            if media:
+                evidence_media.append(media)
+        f['evidence'] = evidence_media
+        result.append(f)
+    
+    return result
+
+@api_router.patch("/evidence-findings/{finding_id}/reviewer")
+async def update_evidence_finding_reviewer(
+    finding_id: str,
+    reviewer_data: ReviewerFinal,
+    user: dict = Depends(require_role(['reviewer', 'admin']))
+):
+    """Reviewer finalizes the professional fields"""
+    finding = await db.evidence_findings.find_one({'id': finding_id}, {'_id': 0})
+    if not finding:
+        raise HTTPException(status_code=404, detail='Finding not found')
+    
+    reviewer_final = {
+        'final_category': reviewer_data.final_category,
+        'final_severity': reviewer_data.final_severity,
+        'final_description': reviewer_data.final_description,
+        'final_standard_refs': reviewer_data.final_standard_refs,
+        'final_clause_refs': reviewer_data.final_clause_refs,
+        'legal_notes': reviewer_data.legal_notes,
+        'approved_by': user['id'],
+        'approved_at': datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.evidence_findings.update_one(
+        {'id': finding_id},
+        {'$set': {
+            'reviewer_final': reviewer_final,
+            'status': 'approved',
+            'updated_at': datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    await audit_service.log('evidence_finding', finding_id, 'reviewer_approve', user['id'], reviewer_final)
+    
+    return {'message': 'Finding approved', 'finding_id': finding_id}
+
 @api_router.post("/reviews", response_model=ExpertReviewResponse)
 async def create_review(
     review: ExpertReviewCreate,
