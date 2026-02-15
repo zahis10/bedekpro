@@ -88,6 +88,9 @@ const InspectionDetail = () => {
   const [isAddingRoom, setIsAddingRoom] = useState(false);
   const [selectedRoomType, setSelectedRoomType] = useState('');
   const [addingRoom, setAddingRoom] = useState(false);
+  
+  // Room status update state
+  const [updatingRoomStatus, setUpdatingRoomStatus] = useState(null);
 
   useEffect(() => {
     loadInspection();
