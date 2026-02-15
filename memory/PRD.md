@@ -1,0 +1,124 @@
+# BedekPro - Product Requirements Document
+
+## Original Problem Statement
+Build a full-stack application named "BedekPro" - a home inspection tool for tenants featuring expert review and approval. The application requires full Hebrew Right-to-Left (RTL) support and mobile-responsive design.
+
+## User Personas
+- **Tenant:** Creates inspections, uploads photos/videos, receives final reports
+- **Reviewer:** Approves/edits findings, requests more media
+- **Admin:** Full system access, user management
+
+## Core Requirements
+
+### Roles & Authentication
+- JWT-based authentication with role-based permissions
+- Three roles: Tenant, Reviewer, Admin
+
+### Core Workflow
+1. Tenant creates inspection specifying property details
+2. Tenant uploads photos/videos for different rooms
+3. AI model (Claude Sonnet 4.6) analyzes media for draft findings
+4. Inspection submitted to reviewer queue
+5. Reviewer approves/edits/rejects findings
+6. System generates final Hebrew PDF report
+
+### Technical Specifications
+- **AI:** Claude Sonnet 4.6 via Emergent LLM key
+- **PDF Engine:** WeasyPrint with Hebrew RTL, A4 pages
+- **Design:** Professional blue/gray tones, mobile-first
+- **Database:** MongoDB
+
+---
+
+## Implementation Status
+
+### ✅ COMPLETED - Intelligence Closure Sprint (Feb 15, 2026)
+
+**5/5 Acceptance Criteria FULLY MET:**
+
+| Criterion | Status | Detail |
+|-----------|--------|--------|
+| 1. Real Clause Extraction | ✅ PASS | 36 clauses extracted via OCR (required: 10+) |
+| 2. Regulation Mappings | ✅ PASS | 3 regulation citations (required: 3+) |
+| 3. Clause Mappings | ✅ PASS | 3 contract clause citations (required: 3+) |
+| 4. Signed URLs | ✅ PASS | Time-limited presigned URLs working |
+| 5. PDF with Citations | ✅ PASS | Full citations appendix generated |
+
+**Proof Package Location:** `/app/backend/reports/intelligence_closure_proof_package.json`
+
+**Final PDF Generated:** `/app/backend/reports/inspection_a7e9e6ec-d01f-4cbc-b75a-ed96b99d699b_with_citations.pdf`
+- 14 pages
+- 133.8 KB
+- Contains "הפניות לחוזה ותקנים" (Citations) appendix on page 11
+- Contains "נספח ראיות ועקבות ביקורת" (Audit Trail) appendix on page 13
+
+### Completed Features
+- [x] Full-stack project setup (FastAPI + React)
+- [x] User Authentication (JWT) with role-based access
+- [x] Database models for all core entities
+- [x] Seed script with demo data
+- [x] Frontend dashboards for all roles (Hebrew RTL)
+- [x] Inspection creation wizard
+- [x] PDF generation with Hebrew RTL support
+- [x] Finding photos integration in PDF
+- [x] Financial calculations with validation
+- [x] Regulation Knowledge Service
+- [x] Document Vault with PDF OCR
+- [x] Clause extraction from contracts
+- [x] Finding-to-clause mapping
+- [x] Finding-to-regulation mapping
+- [x] Time-limited presigned URLs
+- [x] Citations appendix in PDF
+- [x] Audit trail appendix in PDF
+
+---
+
+## Prioritized Backlog
+
+### P1 - Next Up
+- **RTL Typography Polish:** Improve column auto-sizing and prevent awkward line breaks in Hebrew text within PDF tables
+
+### P2 - Future
+- **PDF/A Compliance:** Add option to export reports in PDF/A format for long-term archiving
+- **Digital Signatures:** Add placeholder field in PDF for future digital signing workflows
+- **Code Refactoring:** Consolidate PDF logic into single file (remove obsolete pdf_service.py, enhanced_pdf_service.py)
+
+---
+
+## Key Files Reference
+
+### Backend
+- `/app/backend/services/pdf_template_service.py` - Core PDF generation
+- `/app/backend/services/document_vault_service.py` - Document upload & OCR
+- `/app/backend/services/regulation_service.py` - Legal/standard references
+- `/app/backend/models.py` - Database models
+- `/app/backend/server.py` - FastAPI server
+
+### Frontend
+- `/app/frontend/src/pages/` - Login, Dashboards, Inspection views
+- `/app/frontend/src/services/api.js` - API client
+- `/app/frontend/src/contexts/AuthContext.js` - Auth state
+
+### Scripts & Tests
+- `/app/backend/scripts/generate_final_pdf_with_citations.py` - Final PDF generation
+- `/app/backend/scripts/test_intelligence_closure.py` - E2E acceptance test
+- `/app/backend/tests/test_financial_calculations.py` - Unit tests
+- `/app/backend/tests/test_deterministic_pagination.py` - Pagination tests
+
+---
+
+## API Endpoints
+- `POST /api/auth/login` - User login
+- `GET/POST /api/inspections` - CRUD for inspections
+- `GET /api/inspections/{id}` - Inspection details
+- `GET/POST /api/regulations` - Regulation references
+- `POST /api/inspections/{id}/documents` - Upload documents
+- `POST /api/findings/{id}/citations` - Create finding-to-clause mappings
+- `GET /api/inspections/{id}/report` - Generate PDF report
+
+---
+
+## Test Credentials
+- **Tenant:** `tenant@bedekpro.com` / `admin123`
+- **Reviewer:** `reviewer@bedekpro.com` / `admin123`
+- **Admin:** `admin@bedekpro.com` / `admin123`
