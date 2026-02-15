@@ -421,7 +421,82 @@ async def update_finding(
     updated = await db.findings.find_one({'id': finding_id}, {'_id': 0})
     return FindingResponse(**updated)
 
-# Expert review endpoints
+@api_router.post("/findings", response_model=FindingResponse)
+async def create_finding(
+    finding: FindingCreate,
+    user: dict = Depends(get_current_user)
+):
+    import uuid
+    
+    # Verify room exists and user has permission
+    room = await db.rooms.find_one({'id': finding.room_id}, {'_id': 0})
+    if not room:
+        raise HTTPException(status_code=404, detail='Room not found')
+    
+    # Get inspection to check ownership
+    inspection = await db.inspections.find_one({'id': room['inspection_id']}, {'_id': 0})
+    if not inspection:
+        raise HTTPException(status_code=404, detail='Inspection not found')
+    
+    # Only allow tenant who owns the inspection to add findings (during draft)
+    if inspection['status'] != 'draft':
+        raise HTTPException(status_code=403, detail='Can only add findings to draft inspections')
+    
+    if user['role'] == 'tenant' and inspection['tenant_id'] != user['id']:
+        raise HTTPException(status_code=403, detail='Not authorized to add findings to this inspection')
+    
+    finding_id = str(uuid.uuid4())
+    finding_doc = {
+        'id': finding_id,
+        'room_id': finding.room_id,
+        'category': finding.category,
+        'description': finding.description,
+        'severity': finding.severity,
+        'confidence': finding.confidence or 'high',
+        'status': 'pending_review',
+        'ai_generated': finding.ai_generated or False,
+        'created_at': datetime.now(timezone.utc).isoformat(),
+        'updated_at': datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.findings.insert_one(finding_doc)
+    await audit_service.log('finding', finding_id, 'create', user['id'], {'room_id': finding.room_id, 'category': finding.category})
+    
+    return FindingResponse(**{k: v for k, v in finding_doc.items() if k != '_id'})
+
+@api_router.delete("/findings/{finding_id}")
+async def delete_finding(
+    finding_id: str,
+    user: dict = Depends(get_current_user)
+):
+    finding = await db.findings.find_one({'id': finding_id}, {'_id': 0})
+    if not finding:
+        raise HTTPException(status_code=404, detail='Finding not found')
+    
+    # Get room and inspection to check permissions
+    room = await db.rooms.find_one({'id': finding['room_id']}, {'_id': 0})
+    if not room:
+        raise HTTPException(status_code=404, detail='Room not found')
+    
+    inspection = await db.inspections.find_one({'id': room['inspection_id']}, {'_id': 0})
+    if not inspection:
+        raise HTTPException(status_code=404, detail='Inspection not found')
+    
+    # Only allow deletion during draft status by owner or admin
+    if inspection['status'] != 'draft':
+        raise HTTPException(status_code=403, detail='Can only delete findings from draft inspections')
+    
+    if user['role'] == 'tenant' and inspection['tenant_id'] != user['id']:
+        raise HTTPException(status_code=403, detail='Not authorized to delete this finding')
+    
+    # Don't allow deleting AI-generated findings
+    if finding.get('ai_generated'):
+        raise HTTPException(status_code=403, detail='Cannot delete AI-generated findings')
+    
+    await db.findings.delete_one({'id': finding_id})
+    await audit_service.log('finding', finding_id, 'delete', user['id'], {})
+    
+    return {'message': 'Finding deleted successfully'}
 @api_router.post("/reviews", response_model=ExpertReviewResponse)
 async def create_review(
     review: ExpertReviewCreate,
