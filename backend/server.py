@@ -367,7 +367,7 @@ async def upload_evidence_media(
                 f"filename={file.filename}, content_type={file.content_type}, user={user['id']}")
     
     if not file.filename:
-        logger.error(f"[EVIDENCE:STAGE1:ERROR] No filename provided")
+        logger.error("[EVIDENCE:STAGE1:ERROR] No filename provided")
         raise HTTPException(status_code=400, detail='No file provided')
     
     # Validate inspection
@@ -381,7 +381,7 @@ async def upload_evidence_media(
         logger.error(f"[EVIDENCE:STAGE1:ERROR] User {user['id']} not authorized for inspection {inspection_id}")
         raise HTTPException(status_code=403, detail='Not authorized')
     
-    logger.info(f"[EVIDENCE:STAGE1:VALIDATED] inspection found, user authorized")
+    logger.info("[EVIDENCE:STAGE1:VALIDATED] inspection found, user authorized")
     
     # Stage 2: Upload to storage with checksum
     try:
