@@ -415,14 +415,14 @@ const InspectionDetail = () => {
 
         {/* Add Finding Modal/Form */}
         {isAddingFinding && isDraftEditable && (
-          <Card className="p-6 mb-6 border-2 border-primary" data-testid="add-finding-form">
+          <Card className="p-6 mb-6 border-2 border-primary bg-white" data-testid="add-finding-form">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-slate-900">הוספת ליקוי חדש</h3>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setIsAddingFinding(false)}
-                className="touch-manipulation"
+                className="touch-manipulation text-slate-600 hover:text-slate-900"
               >
                 <X className="w-5 h-5" />
               </Button>
@@ -431,54 +431,101 @@ const InspectionDetail = () => {
             <div className="space-y-4">
               {/* Room Selection */}
               <div>
-                <Label className="text-right block mb-2">בחר חדר *</Label>
-                <select
-                  value={selectedRoom || ''}
-                  onChange={(e) => setSelectedRoom(e.target.value)}
-                  className="w-full h-11 px-3 py-2 text-right border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 touch-manipulation"
-                  data-testid="room-select"
-                  style={{ pointerEvents: 'auto' }}
+                <label 
+                  htmlFor="room-select" 
+                  className="block mb-2 text-sm font-medium text-slate-800"
                 >
-                  <option value="">בחר חדר...</option>
-                  {inspection.rooms?.map((room) => (
-                    <option key={room.id} value={room.id}>
-                      {room.name}
-                    </option>
-                  ))}
-                </select>
+                  בחר חדר <span className="text-red-500">*</span>
+                </label>
+                {(!inspection.rooms || inspection.rooms.length === 0) ? (
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                    <p className="text-sm text-amber-800">
+                      <AlertCircle className="w-4 h-4 inline ml-1" />
+                      אין חדרים בבדיקה זו. יש להוסיף חדרים קודם.
+                    </p>
+                  </div>
+                ) : (
+                  <select
+                    id="room-select"
+                    value={selectedRoom || ''}
+                    onChange={(e) => setSelectedRoom(e.target.value)}
+                    className="w-full h-11 px-3 py-2 text-right bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary touch-manipulation appearance-none"
+                    data-testid="room-select"
+                    style={{ 
+                      pointerEvents: 'auto',
+                      color: '#1e293b',
+                      backgroundColor: '#ffffff'
+                    }}
+                  >
+                    <option value="" style={{ color: '#64748b' }}>בחר חדר...</option>
+                    {inspection.rooms.map((room) => (
+                      <option key={room.id} value={room.id} style={{ color: '#1e293b' }}>
+                        {room.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {inspection.rooms && inspection.rooms.length > 0 && (
+                  <p className="mt-1 text-xs text-slate-500">
+                    {inspection.rooms.length} חדרים זמינים
+                  </p>
+                )}
               </div>
 
               {/* Category Selection */}
               <div>
-                <Label className="text-right block mb-2">קטגוריה *</Label>
+                <label 
+                  htmlFor="category-select" 
+                  className="block mb-2 text-sm font-medium text-slate-800"
+                >
+                  קטגוריה <span className="text-red-500">*</span>
+                </label>
                 <select
+                  id="category-select"
                   value={newFinding.category}
                   onChange={(e) => setNewFinding({ ...newFinding, category: e.target.value })}
-                  className="w-full h-11 px-3 py-2 text-right border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 touch-manipulation"
+                  className="w-full h-11 px-3 py-2 text-right bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary touch-manipulation appearance-none"
                   data-testid="category-select"
-                  style={{ pointerEvents: 'auto' }}
+                  style={{ 
+                    pointerEvents: 'auto',
+                    color: '#1e293b',
+                    backgroundColor: '#ffffff'
+                  }}
                 >
-                  <option value="">בחר קטגוריה...</option>
+                  <option value="" style={{ color: '#64748b' }}>בחר קטגוריה...</option>
                   {FINDING_CATEGORIES.map((cat) => (
-                    <option key={cat.value} value={cat.value}>
+                    <option key={cat.value} value={cat.value} style={{ color: '#1e293b' }}>
                       {cat.label}
                     </option>
                   ))}
                 </select>
+                <p className="mt-1 text-xs text-slate-500">
+                  {FINDING_CATEGORIES.length} קטגוריות זמינות
+                </p>
               </div>
 
               {/* Severity Selection */}
               <div>
-                <Label className="text-right block mb-2">חומרה</Label>
+                <label 
+                  htmlFor="severity-select" 
+                  className="block mb-2 text-sm font-medium text-slate-800"
+                >
+                  חומרה
+                </label>
                 <select
+                  id="severity-select"
                   value={newFinding.severity}
                   onChange={(e) => setNewFinding({ ...newFinding, severity: e.target.value })}
-                  className="w-full h-11 px-3 py-2 text-right border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 touch-manipulation"
+                  className="w-full h-11 px-3 py-2 text-right bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary touch-manipulation appearance-none"
                   data-testid="severity-select"
-                  style={{ pointerEvents: 'auto' }}
+                  style={{ 
+                    pointerEvents: 'auto',
+                    color: '#1e293b',
+                    backgroundColor: '#ffffff'
+                  }}
                 >
                   {SEVERITY_OPTIONS.map((sev) => (
-                    <option key={sev.value} value={sev.value}>
+                    <option key={sev.value} value={sev.value} style={{ color: '#1e293b' }}>
                       {sev.label}
                     </option>
                   ))}
@@ -487,19 +534,39 @@ const InspectionDetail = () => {
 
               {/* Description */}
               <div>
-                <Label className="text-right block mb-2">תיאור הליקוי *</Label>
-                <Textarea
+                <label 
+                  htmlFor="finding-description" 
+                  className="block mb-2 text-sm font-medium text-slate-800"
+                >
+                  תיאור הליקוי <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  id="finding-description"
                   value={newFinding.description}
                   onChange={(e) => setNewFinding({ ...newFinding, description: e.target.value })}
                   placeholder="תאר את הליקוי שמצאת..."
-                  className="text-right min-h-[100px] touch-manipulation"
+                  className="w-full min-h-[100px] px-3 py-2 text-right bg-white text-slate-900 placeholder:text-slate-400 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary touch-manipulation resize-y"
                   data-testid="finding-description"
-                  style={{ pointerEvents: 'auto' }}
+                  style={{ 
+                    pointerEvents: 'auto',
+                    color: '#1e293b',
+                    backgroundColor: '#ffffff'
+                  }}
                 />
               </div>
 
+              {/* Validation summary */}
+              {(!selectedRoom || !newFinding.category || !newFinding.description) && (
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                  <p className="text-sm text-slate-600">
+                    <AlertCircle className="w-4 h-4 inline ml-1 text-slate-400" />
+                    יש למלא את כל השדות המסומנים ב-<span className="text-red-500">*</span>
+                  </p>
+                </div>
+              )}
+
               {/* Actions */}
-              <div className="flex gap-2 pt-4">
+              <div className="flex gap-2 pt-4 border-t border-slate-200">
                 <Button
                   onClick={handleAddFinding}
                   disabled={savingDraft || !selectedRoom || !newFinding.category || !newFinding.description}
@@ -513,7 +580,7 @@ const InspectionDetail = () => {
                 <Button
                   variant="outline"
                   onClick={() => setIsAddingFinding(false)}
-                  className="touch-manipulation"
+                  className="touch-manipulation text-slate-700"
                   style={{ pointerEvents: 'auto' }}
                 >
                   ביטול
