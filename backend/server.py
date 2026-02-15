@@ -338,6 +338,48 @@ async def upload_media(
     
     return MediaAssetResponse(**{k: v for k, v in media_doc.items() if k != '_id'})
 
+@api_router.post("/media/upload-evidence", response_model=MediaAssetResponse)
+async def upload_evidence_media(
+    inspection_id: str = Form(...),
+    file: UploadFile = File(...),
+    user: dict = Depends(get_current_user)
+):
+    """Upload evidence media for a finding (not tied to a specific room yet)"""
+    # Validate inspection
+    inspection = await db.inspections.find_one({'id': inspection_id}, {'_id': 0})
+    if not inspection:
+        raise HTTPException(status_code=404, detail='Inspection not found')
+    
+    # Check permission
+    if user['role'] == 'tenant' and inspection['tenant_id'] != user['id']:
+        raise HTTPException(status_code=403, detail='Not authorized')
+    
+    # Upload to storage
+    file_url, thumbnail_url = await storage_service.upload_file(file, f"evidence_{inspection_id}")
+    
+    import uuid
+    media_id = str(uuid.uuid4())
+    media_doc = {
+        'id': media_id,
+        'inspection_id': inspection_id,
+        'room_id': None,  # Not tied to room yet
+        'file_url': file_url,
+        'thumbnail_url': thumbnail_url,
+        'type': 'image' if file.content_type.startswith('image/') else 'video',
+        'is_evidence': True,
+        'metadata': {
+            'filename': file.filename,
+            'content_type': file.content_type,
+            'uploaded_by': user['id']
+        },
+        'uploaded_at': datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.media_assets.insert_one(media_doc)
+    await audit_service.log('media', media_id, 'upload_evidence', user['id'], {'inspection_id': inspection_id})
+    
+    return MediaAssetResponse(**{k: v for k, v in media_doc.items() if k != '_id'})
+
 # AI analysis endpoint
 @api_router.post("/inspections/{inspection_id}/analyze")
 async def analyze_inspection(
