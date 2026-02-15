@@ -58,7 +58,13 @@ class RoomCreate(BaseModel):
     inspection_id: str
     room_type: str
     name: str
-    min_media_count: Optional[int] = 3
+    min_media_count: Optional[int] = 0  # No minimum enforced at room level
+
+
+class RoomStatusUpdate(BaseModel):
+    """For marking room as 'no defects' or reopening"""
+    status: str  # 'no_defects' or 'open'
+    note: Optional[str] = None
 
 class MediaAssetResponse(BaseModel):
     id: str
