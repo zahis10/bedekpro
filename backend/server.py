@@ -709,6 +709,15 @@ async def create_evidence_finding(
     }
     
     await db.evidence_findings.insert_one(finding_doc)
+    
+    # Link evidence media to this finding
+    if evidence.evidence_ids:
+        await db.media_assets.update_many(
+            {'id': {'$in': evidence.evidence_ids}},
+            {'$set': {'finding_id': finding_id}}
+        )
+        logger.info(f"[EVIDENCE_FINDING] Linked {len(evidence.evidence_ids)} media to finding {finding_id}")
+    
     await audit_service.log('evidence_finding', finding_id, 'create', user['id'], {
         'inspection_id': evidence.inspection_id,
         'room_guess': evidence.room_guess,
