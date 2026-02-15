@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { inspectionService, findingService, reviewService, reportService, roomService, mediaService } from '../services/api';
+import { inspectionService, findingService, reviewService, reportService, roomService, mediaService, evidenceFindingService } from '../services/api';
 import { toast } from 'sonner';
 import {
   ArrowRight,
@@ -24,6 +24,7 @@ import { Card } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Textarea } from '../components/ui/textarea';
 import { Label } from '../components/ui/label';
+import EvidenceFirstAddFinding from '../components/EvidenceFirstAddFinding';
 
 // Finding categories in Hebrew
 const FINDING_CATEGORIES = [
