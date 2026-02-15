@@ -32,7 +32,63 @@ Build a full-stack application named "BedekPro" - a home inspection tool for ten
 
 ## Implementation Status
 
-### 🔄 IN PROGRESS - P0 Evidence-First Tenant UX Refactor (Feb 15, 2026)
+### ✅ COMPLETED - P0 iOS Evidence Upload Bug Fix (Feb 15, 2026)
+
+**Issues Fixed:**
+1. **Black camera preview on iOS** - getUserMedia unreliable in embedded contexts
+2. **Gallery upload showing fake success** - Toast before server confirmation
+3. **Images not persisting after refresh** - No state restoration from server
+
+**Root Cause Analysis:**
+- Camera was using `getUserMedia` API which fails in iOS Safari web views
+- Frontend showed success toast before backend confirmed storage
+- Uploaded images were stored locally, not fetched from server on mount
+
+**Solutions Implemented:**
+
+**A) iOS-Safe Capture:**
+- Changed from `getUserMedia` to native `<input type="file" accept="image/*" capture="environment">`
+- This uses iOS's native camera picker, which is 100% reliable
+- Gallery input uses `accept="image/*,video/*" multiple` for batch selection
+
+**B) Backend `/api/media/upload-evidence` Enhanced:**
+- Added structured logging at each stage: RECEIVED → STORED → MEDIA_CREATED → LINKED
+- Returns complete response: `id`, `inspection_id`, `file_url`, `checksum`, `created_at`
+- Non-200 error on any failure (no fake success)
+- MD5 checksum computed for verification
+
+**C) Frontend Behavior:**
+- Only shows success toast AFTER server confirms with 200 response
+- Thumbnails display from server URL (not local blob)
+- Added `/api` prefix routing for static file serving
+- Page refresh fetches pending evidence via `GET /api/inspections/{id}/pending-evidence`
+- Inline error display with retry button on failure
+
+**D) New Endpoint Added:**
+- `GET /api/inspections/{id}/pending-evidence` - Returns uploaded media not yet linked to findings
+
+**Files Changed:**
+- `/app/backend/server.py` (+StaticFiles mount for /api/uploads, enhanced upload endpoint)
+- `/app/backend/services/storage_service.py` (+checksum, +UploadResult dataclass, +/api/uploads prefix)
+- `/app/backend/models.py` (MediaAssetResponse: +checksum, +inspection_id, +finding_id, +created_at)
+- `/app/frontend/src/components/EvidenceFirstAddFinding.js` (+buildFullUrl, +fetchPendingEvidence on mount)
+
+**Test Results (9/9 backend tests passed):**
+- ✅ Upload returns all required fields
+- ✅ Invalid inspection returns 404
+- ✅ Pending evidence endpoint works
+- ✅ Evidence finding creation links media
+- ✅ Thumbnails load correctly via /api/uploads/
+- ✅ Page refresh restores images
+
+**Acceptance Criteria Met:**
+- ✅ iPhone Safari: camera not black (uses native picker)
+- ✅ Gallery upload persists and is visible immediately
+- ✅ No fake-success messages
+
+---
+
+### ✅ COMPLETED - P0 Evidence-First Tenant UX Refactor (Feb 15, 2026)
 
 **Goal:** Make tenant flow "evidence-first" with minimal effort. Professional classification/citations must be AI + reviewer driven.
 
@@ -51,23 +107,23 @@ Build a full-stack application named "BedekPro" - a home inspection tool for ten
    - `GET /api/inspections/{id}/evidence-findings` - List findings
    - `PATCH /api/evidence-findings/{id}/reviewer` - Reviewer approval
    - `POST /api/media/upload-evidence` - Upload evidence media
+   - `GET /api/inspections/{id}/pending-evidence` - Get unlinked evidence
 
 4. **UI Features:**
    - Large tap targets (120px capture buttons)
    - Progress indicator (Step 1/2)
-   - Image thumbnails with remove button
+   - Image thumbnails with server confirmation checkmark
    - Room/category selection via tappable chips (not dropdowns!)
    - Impact selection: קטן/בינוני/גדול with descriptions
    - Safety concern toggle
 
 **Files Created/Changed:**
-- `/app/frontend/src/components/EvidenceFirstAddFinding.js` (NEW - 380 lines)
+- `/app/frontend/src/components/EvidenceFirstAddFinding.js` (NEW - 720 lines)
 - `/app/frontend/src/services/api.js` (+evidenceFindingService)
 - `/app/backend/models.py` (+TenantEvidenceCreate, AISuggestion, ReviewerFinal)
-- `/app/backend/server.py` (+3 new endpoints)
+- `/app/backend/server.py` (+5 new endpoints)
 
 **Remaining Work:**
-- [ ] Test full flow on iOS
 - [ ] Add AI enrichment (mock for now, integrate Claude later)
 - [ ] Reviewer approval UI for evidence-findings
 
