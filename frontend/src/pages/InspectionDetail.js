@@ -338,7 +338,7 @@ const InspectionDetail = () => {
         inspection_id: id,
         room_type: selectedRoomType,
         name: roomData.label,
-        min_media_count: roomData.min_media
+        min_media_count: 0  // No minimum enforced at room level
       });
       
       setSelectedRoomType('');
@@ -351,6 +351,33 @@ const InspectionDetail = () => {
       setAddingRoom(false);
     }
   }, [selectedRoomType, id]);
+
+  // Room status handlers
+  const handleMarkNoDefects = useCallback(async (roomId, roomName) => {
+    setUpdatingRoomStatus(roomId);
+    try {
+      await roomService.markNoDefects(roomId);
+      await loadInspection();
+      toast.success(`החדר "${roomName}" סומן כ"אין ליקויים"`);
+    } catch (error) {
+      toast.error('שגיאה בעדכון סטטוס החדר');
+    } finally {
+      setUpdatingRoomStatus(null);
+    }
+  }, []);
+
+  const handleReopenRoom = useCallback(async (roomId, roomName) => {
+    setUpdatingRoomStatus(roomId);
+    try {
+      await roomService.reopen(roomId);
+      await loadInspection();
+      toast.success(`החדר "${roomName}" נפתח מחדש`);
+    } catch (error) {
+      toast.error('שגיאה בפתיחת החדר');
+    } finally {
+      setUpdatingRoomStatus(null);
+    }
+  }, []);
 
   // Get rooms that haven't been added yet
   const getAvailableRoomTypes = useCallback(() => {
