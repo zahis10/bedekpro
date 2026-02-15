@@ -601,15 +601,19 @@ async def create_room(
     if user['role'] == 'tenant' and inspection['tenant_id'] != user['id']:
         raise HTTPException(status_code=403, detail='Not authorized to add rooms to this inspection')
     
+    timestamp = datetime.now(timezone.utc).isoformat()
     room_id = str(uuid.uuid4())
     room_doc = {
         'id': room_id,
         'inspection_id': room.inspection_id,
         'room_type': room.room_type,
         'name': room.name,
-        'min_media_count': room.min_media_count or 3,
-        'created_at': datetime.now(timezone.utc).isoformat(),
-        'updated_at': datetime.now(timezone.utc).isoformat()
+        'min_media_count': room.min_media_count or 0,  # No minimum enforced
+        'status': 'open',  # Default: room is open for findings
+        'status_note': None,
+        'status_updated_at': None,
+        'created_at': timestamp,
+        'updated_at': timestamp
     }
     
     await db.rooms.insert_one(room_doc)
