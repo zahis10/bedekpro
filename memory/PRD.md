@@ -32,6 +32,39 @@ Build a full-stack application named "BedekPro" - a home inspection tool for ten
 
 ## Implementation Status
 
+### ✅ COMPLETED - P0 Add Finding Form Contrast/Data Bug (Feb 15, 2026)
+
+**Issue:** Add Finding modal on mobile had:
+1. Low contrast - white/light text on light background (labels, selected values unreadable)
+2. Dropdowns showing "אין אפשרויות" (no options) on some devices
+
+**Root Cause:** 
+- CSS variables defined dark theme colors (`--foreground: 210 40% 98%` = light text)
+- Form elements inherited these causing white text on white background
+
+**Fix Applied:**
+1. Added explicit inline styles forcing dark text colors (`color: #1e293b`)
+2. Added CSS overrides in `index.css` with `!important` for form elements
+3. Changed from Shadcn `<Label>` to native `<label>` with explicit color classes
+4. Added iOS Safari fix with `-webkit-appearance: none` and custom dropdown arrow
+5. Added helper text showing available options count
+6. Added validation summary message when fields missing
+7. Added fallback message when no rooms exist: "אין חדרים בבדיקה זו"
+
+**Files Changed:**
+- `/app/frontend/src/pages/InspectionDetail.js` (+105 lines)
+- `/app/frontend/src/index.css` (+38 lines - form element overrides)
+
+**Acceptance Criteria Met:**
+- ✅ Labels clearly visible on mobile (dark text `text-slate-800`)
+- ✅ Room dropdown shows 3 options (סלון, מטבח, חדר שינה)
+- ✅ Category dropdown shows 9 options
+- ✅ Severity dropdown shows 3 options (נמוכה, בינונית, גבוהה)
+- ✅ Selected values visible with dark text
+- ✅ Can complete full flow: select room → category → severity → description → submit
+
+---
+
 ### ✅ COMPLETED - P0 Draft Inspection Not Actionable Bug (Feb 15, 2026)
 
 **Issue:** Opening a draft inspection showed read-only view with no ability to continue editing, add findings, or submit for review.
