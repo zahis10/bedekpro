@@ -99,6 +99,57 @@ class FindingCreate(BaseModel):
     confidence: Optional[str] = 'high'
     ai_generated: Optional[bool] = False
 
+# NEW: Evidence-first tenant finding input
+class TenantEvidenceCreate(BaseModel):
+    """Tenant creates finding with just evidence + simple metadata"""
+    inspection_id: str
+    room_id: Optional[str] = None  # Optional - can be "not_sure"
+    room_guess: Optional[str] = None  # "living_room", "kitchen", "not_sure"
+    category_guess: Optional[str] = None  # "wall_damage", "plumbing", "not_sure"
+    tenant_note: Optional[str] = None  # Short description from tenant
+    tenant_impact: Optional[str] = 'medium'  # "low", "medium", "high"
+    is_safety_concern: Optional[bool] = False
+    evidence_ids: List[str] = []  # Media asset IDs
+
+class AISuggestion(BaseModel):
+    """AI-generated suggestions for reviewer validation"""
+    suggested_room: Optional[str] = None
+    suggested_category: Optional[str] = None
+    suggested_severity: Optional[str] = None
+    suggested_description: Optional[str] = None
+    standard_refs: List[Dict[str, Any]] = []  # [{standard_id, section, text, confidence}]
+    clause_refs: List[Dict[str, Any]] = []  # [{clause_id, text, confidence}]
+    confidence: Optional[str] = 'medium'  # Overall confidence
+    requires_reviewer: bool = True
+
+class ReviewerFinal(BaseModel):
+    """Reviewer-finalized professional fields"""
+    final_category: Optional[str] = None
+    final_severity: Optional[str] = None
+    final_description: Optional[str] = None
+    final_standard_refs: List[str] = []
+    final_clause_refs: List[str] = []
+    legal_notes: Optional[str] = None
+    approved_by: Optional[str] = None
+    approved_at: Optional[str] = None
+
+class EvidenceFindingResponse(BaseModel):
+    """Full finding with tenant input + AI suggestions + reviewer finals"""
+    id: str
+    inspection_id: str
+    room_id: Optional[str] = None
+    room_guess: Optional[str] = None
+    category_guess: Optional[str] = None
+    tenant_note: Optional[str] = None
+    tenant_impact: Optional[str] = None
+    is_safety_concern: bool = False
+    evidence: List[MediaAssetResponse] = []
+    ai_suggestions: Optional[AISuggestion] = None
+    reviewer_final: Optional[ReviewerFinal] = None
+    status: str  # draft, processing, pending_review, approved, rejected
+    created_at: str
+    updated_at: Optional[str] = None
+
 class FindingUpdate(BaseModel):
     category: Optional[str] = None
     description: Optional[str] = None
