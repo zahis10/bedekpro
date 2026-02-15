@@ -32,6 +32,32 @@ Build a full-stack application named "BedekPro" - a home inspection tool for ten
 
 ## Implementation Status
 
+### ✅ COMPLETED - P0 Input Focus Loss & Mobile Tap Bugs (Feb 15, 2026)
+
+**Issues Fixed:**
+1. **Input focus loss after each keystroke** - Root cause: `FormField` component was defined inside `LoginPage`, causing React to remount it on every state change
+2. **Mobile taps not working** - Fixed by adding `pointer-events: none` to decorative elements and `touch-manipulation` to interactive elements
+
+**Technical Changes:**
+- Moved `FormField` component OUTSIDE `LoginPage` (prevents remount on render)
+- Wrapped `FormField` with `React.memo()` for performance
+- Added `useCallback` to all event handlers to prevent recreation
+- Added `pointer-events: none` to background overlay
+- Added `pointer-events: auto` explicitly to interactive elements
+- Added `touch-manipulation` CSS class to buttons/inputs
+- Added `aria-hidden="true"` to decorative background
+
+**Files Changed:**
+- `/app/frontend/src/pages/LoginPage.js` (major refactor)
+- `/app/frontend/src/__tests__/LoginPage.test.js` (+224 lines - focus & tap tests)
+
+**Test Results:**
+- Desktop: 32 characters typed continuously without focus loss ✅
+- Mobile: All taps working (tabs, inputs, dropdown, submit) ✅
+- Login successful on both viewports ✅
+
+---
+
 ### ✅ COMPLETED - P0 Auth Form Labels Bug Fix (Feb 15, 2026)
 
 **Issue:** Registration/Login form fields were visually empty - no labels or placeholders visible, blocking onboarding.
