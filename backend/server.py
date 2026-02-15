@@ -268,25 +268,6 @@ async def update_inspection(
     updated = await db.inspections.find_one({'id': inspection_id}, {'_id': 0})
     return InspectionResponse(**updated)
 
-# Room endpoints
-@api_router.post("/rooms", response_model=RoomResponse)
-async def create_room(room: RoomCreate, user: dict = Depends(get_current_user)):
-    import uuid
-    room_id = str(uuid.uuid4())
-    room_doc = {
-        'id': room_id,
-        'inspection_id': room.inspection_id,
-        'room_type': room.room_type,
-        'name': room.name,
-        'min_media_count': room.min_media_count or 3,
-        'created_at': datetime.now(timezone.utc).isoformat()
-    }
-    
-    await db.rooms.insert_one(room_doc)
-    await audit_service.log('room', room_id, 'create', user['id'], room_doc)
-    
-    return RoomResponse(**{k: v for k, v in room_doc.items() if k != '_id'}, media=[], findings=[])
-
 @api_router.get("/rooms/{room_id}", response_model=RoomResponse)
 async def get_room(room_id: str, user: dict = Depends(get_current_user)):
     room = await db.rooms.find_one({'id': room_id}, {'_id': 0})
