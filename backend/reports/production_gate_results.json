@@ -1,0 +1,30 @@
+{
+  "generated_at": "2026-02-15T07:32:09.500715",
+  "total_generated": 3,
+  "results": [
+    {
+      "size_category": "small",
+      "inspection_id": "66d7938f-5781-4171-84c7-b275450ece5f",
+      "findings_count": 0,
+      "pdf_filename": "inspection_66d7938f-5781-4171-84c7-b275450ece5f.pdf",
+      "file_size_kb": 122.7,
+      "status": "success"
+    },
+    {
+      "size_category": "medium",
+      "inspection_id": "ce05043f-2155-4310-bb2a-975b6bd83f11",
+      "findings_count": 1,
+      "pdf_filename": "inspection_ce05043f-2155-4310-bb2a-975b6bd83f11.pdf",
+      "file_size_kb": 127.5,
+      "status": "success"
+    },
+    {
+      "size_category": "large",
+      "inspection_id": "a7e9e6ec-d01f-4cbc-b75a-ed96b99d699b",
+      "findings_count": 4,
+      "pdf_filename": "inspection_a7e9e6ec-d01f-4cbc-b75a-ed96b99d699b.pdf",
+      "file_size_kb": 132.9,
+      "status": "success"
+    }
+  ]
+}
