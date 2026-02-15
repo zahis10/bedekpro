@@ -566,6 +566,173 @@ class HebrewPDFTemplate:
         
         return story
     
+    def _build_citations_appendix(self, data: Dict, styles) -> List:
+        """Build citations appendix showing contract and regulation references"""
+        story = []
+        
+        story.append(Paragraph('הפניות לחוזה ותקנים', styles['HebrewSection']))
+        story.append(Spacer(1, 0.5*cm))
+        
+        # Get findings with citations
+        findings_with_citations = [
+            f for f in data.get('findings', [])
+            if f.get('citations') and len(f.get('citations', [])) > 0
+        ]
+        
+        if not findings_with_citations:
+            story.append(Paragraph(
+                'אין הפניות לחוזה או תקנים עבור ממצאים אלו.',
+                styles['HebrewBody']
+            ))
+            return story
+        
+        # Build citations table
+        for idx, finding in enumerate(findings_with_citations, 1):
+            story.append(Paragraph(
+                f"{idx}. {finding.get('category', '')} - {finding.get('location', '')}",
+                styles['HebrewSection']
+            ))
+            story.append(Spacer(1, 0.3*cm))
+            
+            citations = finding.get('citations', [])
+            
+            # Contract/Spec citations
+            contract_citations = [c for c in citations if c.get('citation_type') in ['contract_clause', 'specification']]
+            if contract_citations:
+                story.append(Paragraph('<b>הפניה לחוזה/מפרט:</b>', styles['HebrewBody']))
+                
+                for citation in contract_citations:
+                    clause = citation.get('clause', {})
+                    document = citation.get('document', {})
+                    
+                    citation_text = f"• מסמך: {document.get('filename', 'לא ידוע')}"
+                    if clause.get('clause_number'):
+                        citation_text += f" | סעיף: {clause['clause_number']}"
+                    if clause.get('page_number'):
+                        citation_text += f" | עמוד: {clause['page_number']}"
+                    if citation.get('confidence'):
+                        citation_text += f" | ביטחון: {citation['confidence']}"
+                    
+                    story.append(Paragraph(citation_text, styles['HebrewBody']))
+                    
+                    # Show clause text if available
+                    if clause.get('clause_text'):
+                        clause_preview = clause['clause_text'][:200] + '...'
+                        story.append(Paragraph(
+                            f'<i>{clause_preview}</i>',
+                            styles['HebrewBody']
+                        ))
+                
+                story.append(Spacer(1, 0.3*cm))
+            
+            # Regulation citations
+            regulation_citations = [c for c in citations if c.get('citation_type') == 'regulation']
+            if regulation_citations:
+                story.append(Paragraph('<b>הפניה לתקנים:</b>', styles['HebrewBody']))
+                
+                for citation in regulation_citations:
+                    regulation = citation.get('regulation', {})
+                    
+                    reg_text = "• "
+                    if regulation.get('standard_id'):
+                        reg_text += f"{regulation['standard_id']}"
+                    elif regulation.get('law_id'):
+                        reg_text += f"{regulation['law_id']}"
+                    
+                    if regulation.get('title'):
+                        reg_text += f" - {regulation['title']}"
+                    
+                    if regulation.get('section'):
+                        reg_text += f" | {regulation['section']}"
+                    
+                    if citation.get('confidence'):
+                        reg_text += f" | ביטחון: {citation['confidence']}"
+                    
+                    story.append(Paragraph(reg_text, styles['HebrewBody']))
+                
+                story.append(Spacer(1, 0.3*cm))
+            
+            story.append(Spacer(1, 0.5*cm))
+        
+        return story
+    
+    def _build_audit_appendix(self, data: Dict, styles) -> List:
+        """Build audit trail appendix with evidence integrity metadata"""
+        story = []
+        
+        story.append(Paragraph('נספח ראיות ועקבות ביקורת', styles['HebrewSection']))
+        story.append(Spacer(1, 0.5*cm))
+        
+        # Document uploads audit
+        documents = data.get('documents', [])
+        if documents:
+            story.append(Paragraph('<b>מסמכים שהועלו:</b>', styles['HebrewBody']))
+            story.append(Spacer(1, 0.3*cm))
+            
+            doc_table_data = [
+                ['מסמך', 'תאריך העלאה', 'מעלה', 'Checksum (SHA-256)']
+            ]
+            
+            for doc in documents:
+                doc_table_data.append([
+                    doc.get('filename', '')[:30],
+                    doc.get('uploaded_at', '')[:10],
+                    doc.get('uploader_name', 'N/A'),
+                    doc.get('checksum', '')[:16] + '...'
+                ])
+            
+            doc_table = Table(doc_table_data, colWidths=[5*cm, 3*cm, 3*cm, 5*cm])
+            doc_table.setStyle(TableStyle([
+                ('FONT', (0, 0), (-1, 0), 'HebrewFont-Bold', 9),
+                ('FONT', (0, 1), (-1, -1), 'HebrewFont', 8),
+                ('ALIGN', (0, 0), (-1, -1), 'RIGHT'),
+                ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+                ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
+                ('BACKGROUND', (0, 0), (-1, 0), self.COLOR_NAVY),
+                ('TEXTCOLOR', (0, 0), (-1, 0), colors.white)
+            ]))
+            story.append(doc_table)
+            story.append(Spacer(1, 0.5*cm))
+        
+        # Reviewer approvals audit
+        approvals = data.get('approvals', [])
+        if approvals:
+            story.append(Paragraph('<b>אישורי בודק:</b>', styles['HebrewBody']))
+            story.append(Spacer(1, 0.3*cm))
+            
+            for approval in approvals:
+                approval_text = f"• {approval.get('action', '')} על ידי {approval.get('reviewer_name', '')} ב-{approval.get('timestamp', '')[:16]}"
+                story.append(Paragraph(approval_text, styles['HebrewBody']))
+            
+            story.append(Spacer(1, 0.5*cm))
+        
+        # Report generation metadata
+        report_meta = data.get('report_meta', {})
+        story.append(Paragraph('<b>מטא-דאטה של הדוח:</b>', styles['HebrewBody']))
+        story.append(Spacer(1, 0.3*cm))
+        
+        meta_items = [
+            f"• תאריך יצירת דוח: {report_meta.get('report_date', 'לא ידוע')}",
+            f"• תאריך ביקור: {report_meta.get('inspection_date', 'לא ידוע')}",
+            f"• בודק: {report_meta.get('inspector_name', 'לא ידוע')}",
+            f"• מזמין: {report_meta.get('client_name', 'לא ידוע')}"
+        ]
+        
+        for item in meta_items:
+            story.append(Paragraph(item, styles['HebrewBody']))
+        
+        story.append(Spacer(1, 0.5*cm))
+        
+        # Integrity declaration
+        integrity_text = (
+            'כל המסמכים והראיות המצורפים לדוח זה מאוחסנים עם חתימה דיגיטלית (SHA-256 checksum) '
+            'ונשמרים ברישום ביקורת בלתי ניתן לשינוי. '
+            'כל שינוי במסמך מקורי יגרום לאי-התאמה של ה-checksum וידווח באופן אוטומטי.'
+        )
+        story.append(Paragraph(f'<i>{integrity_text}</i>', styles['HebrewBody']))
+        
+        return story
+    
     def _build_closing_section(self, data: Dict, styles) -> List:
         """Build closing notes and inspector declaration"""
         story = []
