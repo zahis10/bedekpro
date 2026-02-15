@@ -436,11 +436,52 @@ class HebrewPDFTemplate:
             story.append(details_table)
             story.append(Spacer(1, 0.5*cm))
             
-            # Images (placeholder for now)
+            # Images - Real rendering
             images = finding.get('images', [])
             if images:
                 story.append(Paragraph('תמונות:', styles['HebrewBody']))
-                # TODO: Add actual image rendering
+                story.append(Spacer(1, 0.3*cm))
+                
+                # Render up to 3 images per finding
+                for img_data in images[:3]:
+                    img_path = img_data.get('path')
+                    if img_path and os.path.exists(img_path):
+                        try:
+                            # Get optimal dimensions
+                            from PIL import Image as PILImage
+                            with PILImage.open(img_path) as pil_img:
+                                width_px, height_px = pil_img.size
+                                aspect_ratio = width_px / height_px
+                                
+                                # Calculate dimensions to fit in page
+                                max_width = 14*cm
+                                max_height = 10*cm
+                                
+                                if aspect_ratio > 1:  # Wider than tall
+                                    img_width = min(max_width, width_px * cm / 72)
+                                    img_height = img_width / aspect_ratio
+                                else:  # Taller than wide
+                                    img_height = min(max_height, height_px * cm / 72)
+                                    img_width = img_height * aspect_ratio
+                                
+                                # Add image to PDF
+                                img_obj = Image(\n                                    img_path,\n                                    width=img_width,\n                                    height=img_height\n                                )
+                                story.append(img_obj)
+                                
+                                # Add caption if present
+                                caption = img_data.get('caption', '')
+                                if caption:
+                                    story.append(Paragraph(\n                                        caption,\n                                        styles['HebrewBody']\n                                    ))
+                                
+                                story.append(Spacer(1, 0.3*cm))
+                        
+                        except Exception as e:
+                            logger.error(f'Error adding image to PDF: {str(e)}')
+                            # Add fallback text
+                            story.append(Paragraph(\n                                'תמונה לא זמינה',\n                                styles['HebrewBody']\n                            ))
+                    else:
+                        # Image file missing
+                        story.append(Paragraph(\n                            'תמונה לא נמצאה',\n                            styles['HebrewBody']\n                        ))
         
         return story
     
