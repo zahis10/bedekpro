@@ -599,16 +599,20 @@ const InspectionDetail = () => {
                   id="severity-select"
                   value={newFinding.severity}
                   onChange={(e) => setNewFinding({ ...newFinding, severity: e.target.value })}
-                  className="w-full h-11 px-3 py-2 text-right bg-white text-slate-900 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary touch-manipulation "
+                  className="w-full h-14 px-4 py-3 text-right text-base bg-white text-slate-900 border-2 border-slate-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary"
                   data-testid="severity-select"
                   style={{ 
-                    pointerEvents: 'auto',
-                    color: '#1e293b',
-                    backgroundColor: '#ffffff'
+                    WebkitAppearance: 'menulist',
+                    appearance: 'menulist',
+                    fontSize: '16px',
+                    minHeight: '56px',
+                    touchAction: 'manipulation',
+                    position: 'relative',
+                    zIndex: 10
                   }}
                 >
                   {SEVERITY_OPTIONS.map((sev) => (
-                    <option key={sev.value} value={sev.value} style={{ color: '#1e293b' }}>
+                    <option key={sev.value} value={sev.value}>
                       {sev.label}
                     </option>
                   ))}
