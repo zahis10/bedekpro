@@ -902,10 +902,10 @@ async def list_users(user: dict = Depends(require_role(['admin']))):
 # Include the router in the main app
 app.include_router(api_router)
 
-# Mount static files for uploads directory
+# Mount static files for uploads directory under /api/uploads for proper routing through ingress
 uploads_dir = Path(__file__).parent / 'uploads'
 uploads_dir.mkdir(exist_ok=True)
-app.mount("/uploads", StaticFiles(directory=str(uploads_dir)), name="uploads")
+app.mount("/api/uploads", StaticFiles(directory=str(uploads_dir)), name="uploads")
 
 app.add_middleware(
     CORSMiddleware,
