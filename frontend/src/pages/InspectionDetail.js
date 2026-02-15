@@ -681,23 +681,45 @@ const InspectionDetail = () => {
                     </p>
                   </div>
                 ) : (
-                  <select
-                    id="room-type-select"
-                    value={selectedRoomType}
-                    onChange={(e) => setSelectedRoomType(e.target.value)}
-                    data-testid="room-type-select"
-                    className="w-full h-14 px-4 py-3 text-base bg-white text-slate-900 border-2 border-slate-300 rounded-lg"
-                  >
-                    <option value="">בחר סוג חדר...</option>
+                  <div className="space-y-2" data-testid="room-type-select">
                     {getAvailableRoomTypes().map((room) => (
-                      <option key={room.value} value={room.value}>
-                        {room.label} (לפחות {room.min_media} תמונות)
-                      </option>
+                      <button
+                        key={room.value}
+                        type="button"
+                        onClick={() => setSelectedRoomType(room.value)}
+                        data-testid={`room-type-${room.value}`}
+                        className={`w-full p-4 text-right rounded-lg border-2 transition-all ${
+                          selectedRoomType === room.value
+                            ? 'border-green-500 bg-green-50 text-green-800'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                        }`}
+                        style={{ 
+                          minHeight: '60px',
+                          touchAction: 'manipulation'
+                        }}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            {selectedRoomType === room.value && (
+                              <CheckCircle2 className="w-5 h-5 text-green-600" />
+                            )}
+                          </div>
+                          <div className="text-right">
+                            <span className="font-medium text-base">{room.label}</span>
+                            <span className="text-sm text-slate-500 mr-2">
+                              (לפחות {room.min_media} תמונות)
+                            </span>
+                          </div>
+                        </div>
+                      </button>
                     ))}
-                  </select>
+                  </div>
                 )}
-                <p className="mt-1 text-xs text-slate-500">
-                  {getAvailableRoomTypes().length} סוגי חדרים זמינים להוספה
+                <p className="mt-2 text-xs text-slate-500">
+                  {selectedRoomType 
+                    ? `נבחר: ${ROOM_TYPES.find(r => r.value === selectedRoomType)?.label}` 
+                    : `${getAvailableRoomTypes().length} סוגי חדרים זמינים - בחר אחד`
+                  }
                 </p>
               </div>
 
