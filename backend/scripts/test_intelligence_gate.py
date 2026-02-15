@@ -161,13 +161,14 @@ Property delivered in clean condition.
             if i < len(clauses):
                 clause = clauses[i]
                 
+                clause_num = clause["clause_number"]
                 citation_id = await citation_service.create_citation(
                     finding['id'],
                     {
                         'clause_id': clause['id'],
                         'citation_type': 'contract_clause',
                         'confidence': 'high',
-                        'notes': f'Mapped to contract clause {clause[\"clause_number\"]}'
+                        'notes': f'Mapped to contract clause {clause_num}'
                     },
                     'system'
                 )
