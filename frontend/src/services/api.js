@@ -89,8 +89,22 @@ export const mediaService = {
 };
 
 export const findingService = {
+  async create(data) {
+    const response = await axios.post(`${API}/findings`, data, {
+      headers: getAuthHeader()
+    });
+    return response.data;
+  },
+
   async update(id, data) {
     const response = await axios.patch(`${API}/findings/${id}`, data, {
+      headers: getAuthHeader()
+    });
+    return response.data;
+  },
+
+  async delete(id) {
+    const response = await axios.delete(`${API}/findings/${id}`, {
       headers: getAuthHeader()
     });
     return response.data;
