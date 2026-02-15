@@ -32,6 +32,47 @@ Build a full-stack application named "BedekPro" - a home inspection tool for ten
 
 ## Implementation Status
 
+### 🔄 IN PROGRESS - P0 Evidence-First Tenant UX Refactor (Feb 15, 2026)
+
+**Goal:** Make tenant flow "evidence-first" with minimal effort. Professional classification/citations must be AI + reviewer driven.
+
+**Implemented:**
+1. **New Two-Step Add Finding Flow:**
+   - Step 1: Capture evidence (camera/gallery) + optional short note
+   - Step 2: Simple metadata chips (room, category, impact) - all optional!
+   
+2. **New Data Model:**
+   - `TenantEvidenceCreate`: tenant_evidence[], tenant_note, tenant_impact
+   - `AISuggestion`: room, category, severity, standard_refs[], clause_refs[], confidence
+   - `ReviewerFinal`: final_category, final_severity, final_citations[]
+
+3. **New API Endpoints:**
+   - `POST /api/evidence-findings` - Create finding with evidence
+   - `GET /api/inspections/{id}/evidence-findings` - List findings
+   - `PATCH /api/evidence-findings/{id}/reviewer` - Reviewer approval
+   - `POST /api/media/upload-evidence` - Upload evidence media
+
+4. **UI Features:**
+   - Large tap targets (120px capture buttons)
+   - Progress indicator (Step 1/2)
+   - Image thumbnails with remove button
+   - Room/category selection via tappable chips (not dropdowns!)
+   - Impact selection: קטן/בינוני/גדול with descriptions
+   - Safety concern toggle
+
+**Files Created/Changed:**
+- `/app/frontend/src/components/EvidenceFirstAddFinding.js` (NEW - 380 lines)
+- `/app/frontend/src/services/api.js` (+evidenceFindingService)
+- `/app/backend/models.py` (+TenantEvidenceCreate, AISuggestion, ReviewerFinal)
+- `/app/backend/server.py` (+3 new endpoints)
+
+**Remaining Work:**
+- [ ] Test full flow on iOS
+- [ ] Add AI enrichment (mock for now, integrate Claude later)
+- [ ] Reviewer approval UI for evidence-findings
+
+---
+
 ### ✅ COMPLETED - P0 Add Finding Form Contrast/Data Bug + Add Room Feature (Feb 15, 2026)
 
 **Issues Fixed:**
