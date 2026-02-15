@@ -465,23 +465,36 @@ class HebrewPDFTemplate:
                                     img_width = img_height * aspect_ratio
                                 
                                 # Add image to PDF
-                                img_obj = Image(\n                                    img_path,\n                                    width=img_width,\n                                    height=img_height\n                                )
+                                img_obj = Image(
+                                    img_path,
+                                    width=img_width,
+                                    height=img_height
+                                )
                                 story.append(img_obj)
                                 
                                 # Add caption if present
                                 caption = img_data.get('caption', '')
                                 if caption:
-                                    story.append(Paragraph(\n                                        caption,\n                                        styles['HebrewBody']\n                                    ))
+                                    story.append(Paragraph(
+                                        caption,
+                                        styles['HebrewBody']
+                                    ))
                                 
                                 story.append(Spacer(1, 0.3*cm))
                         
                         except Exception as e:
                             logger.error(f'Error adding image to PDF: {str(e)}')
                             # Add fallback text
-                            story.append(Paragraph(\n                                'תמונה לא זמינה',\n                                styles['HebrewBody']\n                            ))
+                            story.append(Paragraph(
+                                'תמונה לא זמינה',
+                                styles['HebrewBody']
+                            ))
                     else:
                         # Image file missing
-                        story.append(Paragraph(\n                            'תמונה לא נמצאה',\n                            styles['HebrewBody']\n                        ))
+                        story.append(Paragraph(
+                            'תמונה לא נמצאה',
+                            styles['HebrewBody']
+                        ))
         
         return story
     
