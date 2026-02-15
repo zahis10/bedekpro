@@ -1,0 +1,392 @@
+{
+  "report_meta": {
+    "report_date": "2026-02-15",
+    "inspection_date": "2024-02-15",
+    "client_name": "דוח לדוגמא - LONG",
+    "inspector_name": "צחי שמי",
+    "company_name": "צע שמי יזמות בע״מ"
+  },
+  "contact_info": {
+    "email": "zahis10@gmail.com",
+    "phone": "0507569991",
+    "address": "יא' הספורטאים 26, באר שבע",
+    "company_name": "צע שמי יזמות בע״מ"
+  },
+  "property_details": {
+    "address": "רחוב הרצל 15, תל אביב",
+    "apt_number": "12",
+    "property_type": "דירת מגורים",
+    "rooms_count": 4,
+    "occupied": false,
+    "electricity": true,
+    "water": true
+  },
+  "categories_summary": [
+    {
+      "category_name": "דלת כניסה",
+      "count": 6
+    },
+    {
+      "category_name": "אביזרי חשמל",
+      "count": 6
+    },
+    {
+      "category_name": "עבודות טיח",
+      "count": 6
+    },
+    {
+      "category_name": "אלומיניום",
+      "count": 6
+    },
+    {
+      "category_name": "ריצוף",
+      "count": 6
+    }
+  ],
+  "findings": [
+    {
+      "category": "דלת כניסה",
+      "location": "מבואת כניסה",
+      "recommendation": "סדק קל במסגרת הדלת, יש לתקן",
+      "standard_ref": "תקן 466",
+      "unit": "קומפ'",
+      "qty": 1,
+      "unit_price": 400,
+      "total_price": 400,
+      "id": "finding_1"
+    },
+    {
+      "category": "אביזרי חשמל",
+      "location": "סלון",
+      "recommendation": "שקע חשמל לא מושלם כראוי, יש להחליף",
+      "standard_ref": "תקן 1918",
+      "unit": "קומפ'",
+      "qty": 2,
+      "unit_price": 200,
+      "total_price": 400,
+      "id": "finding_2"
+    },
+    {
+      "category": "עבודות טיח",
+      "location": "חדר שינה",
+      "recommendation": "סדקים בקיר, יש לתקן ולצבוע מחדש",
+      "standard_ref": "תקן 1918",
+      "unit": "מ׳ר",
+      "qty": 3,
+      "unit_price": 150,
+      "total_price": 450,
+      "id": "finding_3"
+    },
+    {
+      "category": "אלומיניום",
+      "location": "מרפסת",
+      "recommendation": "נעילת חלון לא תקינה, יש לתקן",
+      "standard_ref": "תקן 466",
+      "unit": "קומפ'",
+      "qty": 1,
+      "unit_price": 350,
+      "total_price": 350,
+      "id": "finding_4"
+    },
+    {
+      "category": "ריצוף",
+      "location": "מטבח",
+      "recommendation": "אריח רופף, יש להחליף",
+      "standard_ref": "תקן 1918",
+      "unit": "מ׳ר",
+      "qty": 2,
+      "unit_price": 250,
+      "total_price": 500,
+      "id": "finding_5"
+    },
+    {
+      "category": "דלת כניסה",
+      "location": "מבואת כניסה",
+      "recommendation": "סדק קל במסגרת הדלת, יש לתקן",
+      "standard_ref": "תקן 466",
+      "unit": "קומפ'",
+      "qty": 1,
+      "unit_price": 400,
+      "total_price": 400,
+      "id": "finding_6"
+    },
+    {
+      "category": "אביזרי חשמל",
+      "location": "סלון",
+      "recommendation": "שקע חשמל לא מושלם כראוי, יש להחליף",
+      "standard_ref": "תקן 1918",
+      "unit": "קומפ'",
+      "qty": 2,
+      "unit_price": 200,
+      "total_price": 400,
+      "id": "finding_7"
+    },
+    {
+      "category": "עבודות טיח",
+      "location": "חדר שינה",
+      "recommendation": "סדקים בקיר, יש לתקן ולצבוע מחדש",
+      "standard_ref": "תקן 1918",
+      "unit": "מ׳ר",
+      "qty": 3,
+      "unit_price": 150,
+      "total_price": 450,
+      "id": "finding_8"
+    },
+    {
+      "category": "אלומיניום",
+      "location": "מרפסת",
+      "recommendation": "נעילת חלון לא תקינה, יש לתקן",
+      "standard_ref": "תקן 466",
+      "unit": "קומפ'",
+      "qty": 1,
+      "unit_price": 350,
+      "total_price": 350,
+      "id": "finding_9"
+    },
+    {
+      "category": "ריצוף",
+      "location": "מטבח",
+      "recommendation": "אריח רופף, יש להחליף",
+      "standard_ref": "תקן 1918",
+      "unit": "מ׳ר",
+      "qty": 2,
+      "unit_price": 250,
+      "total_price": 500,
+      "id": "finding_10"
+    },
+    {
+      "category": "דלת כניסה",
+      "location": "מבואת כניסה",
+      "recommendation": "סדק קל במסגרת הדלת, יש לתקן",
+      "standard_ref": "תקן 466",
+      "unit": "קומפ'",
+      "qty": 1,
+      "unit_price": 400,
+      "total_price": 400,
+      "id": "finding_11"
+    },
+    {
+      "category": "אביזרי חשמל",
+      "location": "סלון",
+      "recommendation": "שקע חשמל לא מושלם כראוי, יש להחליף",
+      "standard_ref": "תקן 1918",
+      "unit": "קומפ'",
+      "qty": 2,
+      "unit_price": 200,
+      "total_price": 400,
+      "id": "finding_12"
+    },
+    {
+      "category": "עבודות טיח",
+      "location": "חדר שינה",
+      "recommendation": "סדקים בקיר, יש לתקן ולצבוע מחדש",
+      "standard_ref": "תקן 1918",
+      "unit": "מ׳ר",
+      "qty": 3,
+      "unit_price": 150,
+      "total_price": 450,
+      "id": "finding_13"
+    },
+    {
+      "category": "אלומיניום",
+      "location": "מרפסת",
+      "recommendation": "נעילת חלון לא תקינה, יש לתקן",
+      "standard_ref": "תקן 466",
+      "unit": "קומפ'",
+      "qty": 1,
+      "unit_price": 350,
+      "total_price": 350,
+      "id": "finding_14"
+    },
+    {
+      "category": "ריצוף",
+      "location": "מטבח",
+      "recommendation": "אריח רופף, יש להחליף",
+      "standard_ref": "תקן 1918",
+      "unit": "מ׳ר",
+      "qty": 2,
+      "unit_price": 250,
+      "total_price": 500,
+      "id": "finding_15"
+    },
+    {
+      "category": "דלת כניסה",
+      "location": "מבואת כניסה",
+      "recommendation": "סדק קל במסגרת הדלת, יש לתקן",
+      "standard_ref": "תקן 466",
+      "unit": "קומפ'",
+      "qty": 1,
+      "unit_price": 400,
+      "total_price": 400,
+      "id": "finding_16"
+    },
+    {
+      "category": "אביזרי חשמל",
+      "location": "סלון",
+      "recommendation": "שקע חשמל לא מושלם כראוי, יש להחליף",
+      "standard_ref": "תקן 1918",
+      "unit": "קומפ'",
+      "qty": 2,
+      "unit_price": 200,
+      "total_price": 400,
+      "id": "finding_17"
+    },
+    {
+      "category": "עבודות טיח",
+      "location": "חדר שינה",
+      "recommendation": "סדקים בקיר, יש לתקן ולצבוע מחדש",
+      "standard_ref": "תקן 1918",
+      "unit": "מ׳ר",
+      "qty": 3,
+      "unit_price": 150,
+      "total_price": 450,
+      "id": "finding_18"
+    },
+    {
+      "category": "אלומיניום",
+      "location": "מרפסת",
+      "recommendation": "נעילת חלון לא תקינה, יש לתקן",
+      "standard_ref": "תקן 466",
+      "unit": "קומפ'",
+      "qty": 1,
+      "unit_price": 350,
+      "total_price": 350,
+      "id": "finding_19"
+    },
+    {
+      "category": "ריצוף",
+      "location": "מטבח",
+      "recommendation": "אריח רופף, יש להחליף",
+      "standard_ref": "תקן 1918",
+      "unit": "מ׳ר",
+      "qty": 2,
+      "unit_price": 250,
+      "total_price": 500,
+      "id": "finding_20"
+    },
+    {
+      "category": "דלת כניסה",
+      "location": "מבואת כניסה",
+      "recommendation": "סדק קל במסגרת הדלת, יש לתקן",
+      "standard_ref": "תקן 466",
+      "unit": "קומפ'",
+      "qty": 1,
+      "unit_price": 400,
+      "total_price": 400,
+      "id": "finding_21"
+    },
+    {
+      "category": "אביזרי חשמל",
+      "location": "סלון",
+      "recommendation": "שקע חשמל לא מושלם כראוי, יש להחליף",
+      "standard_ref": "תקן 1918",
+      "unit": "קומפ'",
+      "qty": 2,
+      "unit_price": 200,
+      "total_price": 400,
+      "id": "finding_22"
+    },
+    {
+      "category": "עבודות טיח",
+      "location": "חדר שינה",
+      "recommendation": "סדקים בקיר, יש לתקן ולצבוע מחדש",
+      "standard_ref": "תקן 1918",
+      "unit": "מ׳ר",
+      "qty": 3,
+      "unit_price": 150,
+      "total_price": 450,
+      "id": "finding_23"
+    },
+    {
+      "category": "אלומיניום",
+      "location": "מרפסת",
+      "recommendation": "נעילת חלון לא תקינה, יש לתקן",
+      "standard_ref": "תקן 466",
+      "unit": "קומפ'",
+      "qty": 1,
+      "unit_price": 350,
+      "total_price": 350,
+      "id": "finding_24"
+    },
+    {
+      "category": "ריצוף",
+      "location": "מטבח",
+      "recommendation": "אריח רופף, יש להחליף",
+      "standard_ref": "תקן 1918",
+      "unit": "מ׳ר",
+      "qty": 2,
+      "unit_price": 250,
+      "total_price": 500,
+      "id": "finding_25"
+    },
+    {
+      "category": "דלת כניסה",
+      "location": "מבואת כניסה",
+      "recommendation": "סדק קל במסגרת הדלת, יש לתקן",
+      "standard_ref": "תקן 466",
+      "unit": "קומפ'",
+      "qty": 1,
+      "unit_price": 400,
+      "total_price": 400,
+      "id": "finding_26"
+    },
+    {
+      "category": "אביזרי חשמל",
+      "location": "סלון",
+      "recommendation": "שקע חשמל לא מושלם כראוי, יש להחליף",
+      "standard_ref": "תקן 1918",
+      "unit": "קומפ'",
+      "qty": 2,
+      "unit_price": 200,
+      "total_price": 400,
+      "id": "finding_27"
+    },
+    {
+      "category": "עבודות טיח",
+      "location": "חדר שינה",
+      "recommendation": "סדקים בקיר, יש לתקן ולצבוע מחדש",
+      "standard_ref": "תקן 1918",
+      "unit": "מ׳ר",
+      "qty": 3,
+      "unit_price": 150,
+      "total_price": 450,
+      "id": "finding_28"
+    },
+    {
+      "category": "אלומיניום",
+      "location": "מרפסת",
+      "recommendation": "נעילת חלון לא תקינה, יש לתקן",
+      "standard_ref": "תקן 466",
+      "unit": "קומפ'",
+      "qty": 1,
+      "unit_price": 350,
+      "total_price": 350,
+      "id": "finding_29"
+    },
+    {
+      "category": "ריצוף",
+      "location": "מטבח",
+      "recommendation": "אריח רופף, יש להחליף",
+      "standard_ref": "תקן 1918",
+      "unit": "מ׳ר",
+      "qty": 2,
+      "unit_price": 250,
+      "total_price": 500,
+      "id": "finding_30"
+    }
+  ],
+  "financial_summary": {
+    "subtotal": 12600,
+    "supervision_pct": 10,
+    "supervision_amount": 1260.0,
+    "before_vat": 13860.0,
+    "vat_pct": 18,
+    "vat_amount": 2494.8,
+    "grand_total": 16354.8
+  },
+  "closing_notes": [
+    "המחירים מבוססים על מחירון שוק נוכחי",
+    "תיקונים יבוצעו על ידי קבלן מוסמך",
+    "ממולץ לבצע בדיקה מקיפה לאחר התיקונים"
+  ]
+}
