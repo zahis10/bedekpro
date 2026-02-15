@@ -633,6 +633,13 @@ async def create_finding(
     if not room:
         raise HTTPException(status_code=404, detail='Room not found')
     
+    # Check if room is marked as 'no_defects' - cannot add findings
+    if room.get('status') == 'no_defects':
+        raise HTTPException(
+            status_code=403, 
+            detail='חדר זה סומן כ"אין ליקויים". יש לפתוח אותו מחדש כדי להוסיף ממצאים.'
+        )
+    
     # Get inspection to check ownership
     inspection = await db.inspections.find_one({'id': room['inspection_id']}, {'_id': 0})
     if not inspection:
