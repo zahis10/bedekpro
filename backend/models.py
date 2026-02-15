@@ -62,12 +62,16 @@ class RoomCreate(BaseModel):
 
 class MediaAssetResponse(BaseModel):
     id: str
-    room_id: str
+    room_id: Optional[str] = None  # Optional for evidence uploads before room assignment
+    inspection_id: Optional[str] = None  # For evidence-first flow
+    finding_id: Optional[str] = None  # For linking to findings
     file_url: str
     thumbnail_url: str
     type: str
+    checksum: Optional[str] = None  # MD5 hash for verification
     metadata: Dict[str, Any]
     uploaded_at: str
+    created_at: Optional[str] = None  # Alias for uploaded_at for consistency
 
 class FindingResponse(BaseModel):
     id: str
