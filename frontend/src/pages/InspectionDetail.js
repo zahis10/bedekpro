@@ -491,10 +491,23 @@ const InspectionDetail = () => {
                 </label>
                 {(!inspection.rooms || inspection.rooms.length === 0) ? (
                   <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
-                    <p className="text-sm text-amber-800">
+                    <p className="text-sm text-amber-800 mb-2">
                       <AlertCircle className="w-4 h-4 inline ml-1" />
-                      אין חדרים בבדיקה זו. יש להוסיף חדרים קודם.
+                      אין חדרים בבדיקה זו.
                     </p>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setIsAddingFinding(false);
+                        setIsAddingRoom(true);
+                      }}
+                      className="touch-manipulation text-amber-800 border-amber-300 hover:bg-amber-100"
+                      style={{ pointerEvents: 'auto' }}
+                    >
+                      <Plus className="w-4 h-4 ml-1" />
+                      הוסף חדר קודם
+                    </Button>
                   </div>
                 ) : (
                   <select
