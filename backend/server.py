@@ -421,6 +421,42 @@ async def update_finding(
     updated = await db.findings.find_one({'id': finding_id}, {'_id': 0})
     return FindingResponse(**updated)
 
+# Room endpoints
+@api_router.post("/rooms", response_model=RoomResponse)
+async def create_room(
+    room: RoomCreate,
+    user: dict = Depends(get_current_user)
+):
+    import uuid
+    
+    # Verify inspection exists and user has permission
+    inspection = await db.inspections.find_one({'id': room.inspection_id}, {'_id': 0})
+    if not inspection:
+        raise HTTPException(status_code=404, detail='Inspection not found')
+    
+    # Only allow tenant who owns the inspection to add rooms (during draft)
+    if inspection['status'] != 'draft':
+        raise HTTPException(status_code=403, detail='Can only add rooms to draft inspections')
+    
+    if user['role'] == 'tenant' and inspection['tenant_id'] != user['id']:
+        raise HTTPException(status_code=403, detail='Not authorized to add rooms to this inspection')
+    
+    room_id = str(uuid.uuid4())
+    room_doc = {
+        'id': room_id,
+        'inspection_id': room.inspection_id,
+        'room_type': room.room_type,
+        'name': room.name,
+        'min_media_count': room.min_media_count or 3,
+        'created_at': datetime.now(timezone.utc).isoformat(),
+        'updated_at': datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.rooms.insert_one(room_doc)
+    await audit_service.log('room', room_id, 'create', user['id'], {'inspection_id': room.inspection_id, 'name': room.name})
+    
+    return RoomResponse(**{k: v for k, v in room_doc.items() if k != '_id'})
+
 @api_router.post("/findings", response_model=FindingResponse)
 async def create_finding(
     finding: FindingCreate,
