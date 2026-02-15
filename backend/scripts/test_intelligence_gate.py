@@ -206,9 +206,9 @@ Property delivered in clean condition.
     print(f"  ✓ Results saved: {results_file}")
     
     # Print summary
-    print(\"\\n\" + \"=\"*70)
-    print(\"Acceptance Test Results\")
-    print(\"=\"*70)
+    print("\n" + "="*70)
+    print("Acceptance Test Results")
+    print("="*70)
     
     all_pass = all(results['acceptance_criteria'].values())
     
