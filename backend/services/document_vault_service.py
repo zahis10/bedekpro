@@ -200,7 +200,7 @@ class DocumentVaultService:
                     doc = docx.Document(file_path)
                     for para in doc.paragraphs:
                         text_content += para.text + '\n'
-                except:
+                except Exception:
                     pass
             
             # Store extracted clauses
