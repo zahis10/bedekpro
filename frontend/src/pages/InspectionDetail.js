@@ -648,42 +648,116 @@ const InspectionDetail = () => {
 
         {/* Rooms and Findings */}
         <div className="space-y-6">
-          {inspection.rooms?.map((room) => (
-            <Card key={room.id} className="p-6" data-testid={`room-${room.id}`}>
+          {inspection.rooms?.map((room) => {
+            const isNoDefects = room.status === 'no_defects';
+            const isUpdatingThisRoom = updatingRoomStatus === room.id;
+            
+            return (
+            <Card 
+              key={room.id} 
+              className={`p-6 ${isNoDefects ? 'bg-green-50 border-green-200' : ''}`} 
+              data-testid={`room-${room.id}`}
+            >
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-xl font-semibold text-slate-900">{room.name}</h3>
+                <div className="flex items-center gap-3">
+                  <h3 className="text-xl font-semibold text-slate-900">{room.name}</h3>
+                  {isNoDefects && (
+                    <span className="inline-flex items-center gap-1 px-2 py-1 bg-green-100 text-green-700 text-xs font-medium rounded-full">
+                      <CheckCircle2 className="w-3 h-3" />
+                      אין ליקויים
+                    </span>
+                  )}
+                </div>
                 
-                {/* Add media button for draft */}
+                {/* Room actions for draft */}
                 {isDraftEditable && (
-                  <div>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      className="hidden"
-                      id={`media-upload-${room.id}`}
-                      onChange={(e) => handleMediaUpload(room.id, e.target.files)}
-                    />
-                    <label htmlFor={`media-upload-${room.id}`}>
+                  <div className="flex items-center gap-2">
+                    {/* Status toggle button */}
+                    {isNoDefects ? (
                       <Button
                         variant="outline"
                         size="sm"
-                        asChild
-                        className="touch-manipulation cursor-pointer"
-                        data-testid={`add-media-${room.id}`}
+                        onClick={() => handleReopenRoom(room.id, room.name)}
+                        disabled={isUpdatingThisRoom}
+                        className="touch-manipulation text-blue-600 border-blue-300 hover:bg-blue-50"
+                        data-testid={`reopen-room-${room.id}`}
+                        style={{ pointerEvents: 'auto' }}
                       >
-                        <span style={{ pointerEvents: 'auto' }}>
-                          <Camera className="w-4 h-4 ml-2" />
-                          הוסף תמונות
-                        </span>
+                        {isUpdatingThisRoom ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <>
+                            <RotateCcw className="w-4 h-4 ml-2" />
+                            פתח מחדש
+                          </>
+                        )}
                       </Button>
-                    </label>
+                    ) : (
+                      <>
+                        {/* Add media button */}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          className="hidden"
+                          id={`media-upload-${room.id}`}
+                          onChange={(e) => handleMediaUpload(room.id, e.target.files)}
+                        />
+                        <label htmlFor={`media-upload-${room.id}`}>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            asChild
+                            className="touch-manipulation cursor-pointer"
+                            data-testid={`add-media-${room.id}`}
+                          >
+                            <span style={{ pointerEvents: 'auto' }}>
+                              <Camera className="w-4 h-4 ml-2" />
+                              הוסף תמונות
+                            </span>
+                          </Button>
+                        </label>
+                        
+                        {/* Mark as no defects - only if room has no findings */}
+                        {(!room.findings || room.findings.length === 0) && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleMarkNoDefects(room.id, room.name)}
+                            disabled={isUpdatingThisRoom}
+                            className="touch-manipulation text-green-600 border-green-300 hover:bg-green-50"
+                            data-testid={`mark-no-defects-${room.id}`}
+                            style={{ pointerEvents: 'auto' }}
+                          >
+                            {isUpdatingThisRoom ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <>
+                                <CheckCircle2 className="w-4 h-4 ml-2" />
+                                אין ליקויים
+                              </>
+                            )}
+                          </Button>
+                        )}
+                      </>
+                    )}
                   </div>
                 )}
               </div>
 
-              {/* Media */}
-              {room.media?.length > 0 && (
+              {/* No defects message */}
+              {isNoDefects && (
+                <div className="text-center py-4 text-green-700">
+                  <CheckCircle2 className="w-8 h-8 mx-auto mb-2 text-green-500" />
+                  <p className="font-medium">חדר זה סומן כתקין - אין ליקויים</p>
+                  {isDraftEditable && (
+                    <p className="text-sm text-green-600 mt-1">לחץ על "פתח מחדש" כדי להוסיף ממצאים</p>
+                  )}
+                </div>
+              )}
+
+              {/* Media - only show if room is open or has media */}
+              {!isNoDefects && room.media?.length > 0 && (
                 <div className="mb-6">
                   <p className="text-sm font-medium text-slate-700 mb-3">תמונות ({room.media.length})</p>
                   <div className="grid grid-cols-3 md:grid-cols-5 gap-3">
