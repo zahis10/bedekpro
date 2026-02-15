@@ -84,8 +84,8 @@ async def run_acceptance_test():
     # Step 4: Upload mock contract document
     print("\\n[4/7] Creating mock contract document...")
     
-    # Create a simple mock contract PDF-like content
-    mock_contract = b\"\"\"CONTRACT FOR SALE OF APARTMENT
+    # Create a simple mock contract content
+    mock_contract = b"""CONTRACT FOR SALE OF APARTMENT
     
 1.1 Property Description
 The property located at [address] including all fixtures.
@@ -101,7 +101,7 @@ Doors and windows meet standard T.I 466.
 
 5.1 Cleanliness
 Property delivered in clean condition.
-\"\"\"
+"""
     
     # Upload document
     doc_id = await document_vault_service.upload_document(
