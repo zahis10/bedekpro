@@ -1,15 +1,31 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, UploadFile, File, Form
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
-import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
+from typing import Optional, List
+import bcrypt
+from jose import JWTError, jwt
 
+from models import (
+    UserCreate, UserLogin, UserResponse, TokenResponse,
+    PropertyCreate, PropertyResponse,
+    InspectionCreate, InspectionResponse, InspectionUpdate,
+    RoomCreate, RoomResponse,
+    MediaAssetResponse,
+    FindingCreate, FindingResponse, FindingUpdate,
+    ExpertReviewCreate, ExpertReviewResponse,
+    ReportResponse,
+    AuditLogResponse
+)
+from services.storage_service import StorageService
+from services.ai_service import AIService
+from services.pdf_service import PDFService
+from services.audit_service import AuditService
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,52 +35,474 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
+JWT_SECRET = os.environ.get('JWT_SECRET', 'default_secret_key')
+JWT_ALGORITHM = 'HS256'
+JWT_EXPIRATION_HOURS = 24
+
+security = HTTPBearer()
+
+# Initialize services
+storage_service = StorageService()
+ai_service = AIService()
+pdf_service = PDFService()
+audit_service = AuditService(db)
+
 # Create the main app without a prefix
-app = FastAPI()
+app = FastAPI(title="BedekPro API")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Helper functions
+def hash_password(password: str) -> str:
+    return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+def verify_password(password: str, hashed: str) -> bool:
+    return bcrypt.checkpw(password.encode('utf-8'), hashed.encode('utf-8'))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+def create_token(user_id: str, email: str, role: str) -> str:
+    payload = {
+        'user_id': user_id,
+        'email': email,
+        'role': role,
+        'exp': datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRATION_HOURS)
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    try:
+        token = credentials.credentials
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        user = await db.users.find_one({'id': payload['user_id']}, {'_id': 0})
+        if not user:
+            raise HTTPException(status_code=401, detail='User not found')
+        return user
+    except JWTError:
+        raise HTTPException(status_code=401, detail='Invalid token')
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+async def require_role(required_roles: List[str]):
+    def role_checker(user: dict = Depends(get_current_user)):
+        if user['role'] not in required_roles:
+            raise HTTPException(status_code=403, detail='Insufficient permissions')
+        return user
+    return role_checker
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
+# Auth endpoints
+@api_router.post("/auth/register", response_model=UserResponse)
+async def register(user: UserCreate):
+    # Check if user exists
+    existing = await db.users.find_one({'email': user.email})
+    if existing:
+        raise HTTPException(status_code=400, detail='Email already registered')
     
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
+    # Create user
+    import uuid
+    user_id = str(uuid.uuid4())
+    user_doc = {
+        'id': user_id,
+        'email': user.email,
+        'password_hash': hash_password(user.password),
+        'name': user.name,
+        'phone': user.phone,
+        'role': user.role,
+        'created_at': datetime.now(timezone.utc).isoformat()
+    }
     
-    return status_checks
+    await db.users.insert_one(user_doc)
+    await audit_service.log('user', user_id, 'register', user_id, {'email': user.email, 'role': user.role})
+    
+    return UserResponse(
+        id=user_id,
+        email=user.email,
+        name=user.name,
+        phone=user.phone,
+        role=user.role
+    )
+
+@api_router.post("/auth/login", response_model=TokenResponse)
+async def login(credentials: UserLogin):
+    user = await db.users.find_one({'email': credentials.email}, {'_id': 0})
+    if not user or not verify_password(credentials.password, user['password_hash']):
+        raise HTTPException(status_code=401, detail='Invalid credentials')
+    
+    token = create_token(user['id'], user['email'], user['role'])
+    return TokenResponse(
+        token=token,
+        user=UserResponse(
+            id=user['id'],
+            email=user['email'],
+            name=user['name'],
+            phone=user.get('phone'),
+            role=user['role']
+        )
+    )
+
+@api_router.get("/auth/me", response_model=UserResponse)
+async def get_me(user: dict = Depends(get_current_user)):
+    return UserResponse(
+        id=user['id'],
+        email=user['email'],
+        name=user['name'],
+        phone=user.get('phone'),
+        role=user['role']
+    )
+
+# Property endpoints
+@api_router.post("/properties", response_model=PropertyResponse)
+async def create_property(prop: PropertyCreate, user: dict = Depends(get_current_user)):
+    import uuid
+    prop_id = str(uuid.uuid4())
+    prop_doc = {
+        'id': prop_id,
+        'address': prop.address,
+        'apt_number': prop.apt_number,
+        'tenant_id': user['id'],
+        'created_at': datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.properties.insert_one(prop_doc)
+    await audit_service.log('property', prop_id, 'create', user['id'], prop_doc)
+    
+    return PropertyResponse(**{k: v for k, v in prop_doc.items() if k != '_id'})
+
+# Inspection endpoints
+@api_router.post("/inspections", response_model=InspectionResponse)
+async def create_inspection(inspection: InspectionCreate, user: dict = Depends(get_current_user)):
+    import uuid
+    inspection_id = str(uuid.uuid4())
+    inspection_doc = {
+        'id': inspection_id,
+        'property_id': inspection.property_id,
+        'tenant_id': user['id'],
+        'status': 'draft',
+        'handover_date': inspection.handover_date,
+        'created_at': datetime.now(timezone.utc).isoformat(),
+        'updated_at': datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.inspections.insert_one(inspection_doc)
+    await audit_service.log('inspection', inspection_id, 'create', user['id'], inspection_doc)
+    
+    return InspectionResponse(**{k: v for k, v in inspection_doc.items() if k != '_id'})
+
+@api_router.get("/inspections", response_model=List[InspectionResponse])
+async def list_inspections(
+    status: Optional[str] = None,
+    user: dict = Depends(get_current_user)
+):
+    query = {}
+    
+    if user['role'] == 'tenant':
+        query['tenant_id'] = user['id']
+    elif status:
+        query['status'] = status
+    
+    inspections = await db.inspections.find(query, {'_id': 0}).to_list(1000)
+    
+    # Enrich with property data
+    for inspection in inspections:
+        prop = await db.properties.find_one({'id': inspection['property_id']}, {'_id': 0})
+        inspection['property'] = prop
+    
+    return [InspectionResponse(**insp) for insp in inspections]
+
+@api_router.get("/inspections/{inspection_id}", response_model=InspectionResponse)
+async def get_inspection(inspection_id: str, user: dict = Depends(get_current_user)):
+    inspection = await db.inspections.find_one({'id': inspection_id}, {'_id': 0})
+    if not inspection:
+        raise HTTPException(status_code=404, detail='Inspection not found')
+    
+    # Check permissions
+    if user['role'] == 'tenant' and inspection['tenant_id'] != user['id']:
+        raise HTTPException(status_code=403, detail='Access denied')
+    
+    # Enrich with property, rooms, and findings
+    prop = await db.properties.find_one({'id': inspection['property_id']}, {'_id': 0})
+    inspection['property'] = prop
+    
+    rooms = await db.rooms.find({'inspection_id': inspection_id}, {'_id': 0}).to_list(1000)
+    for room in rooms:
+        media = await db.media_assets.find({'room_id': room['id']}, {'_id': 0}).to_list(1000)
+        room['media'] = [MediaAssetResponse(**m) for m in media]
+        
+        findings = await db.findings.find({'room_id': room['id']}, {'_id': 0}).to_list(1000)
+        room['findings'] = [FindingResponse(**f) for f in findings]
+    
+    inspection['rooms'] = [RoomResponse(**r) for r in rooms]
+    
+    return InspectionResponse(**inspection)
+
+@api_router.patch("/inspections/{inspection_id}", response_model=InspectionResponse)
+async def update_inspection(
+    inspection_id: str,
+    update: InspectionUpdate,
+    user: dict = Depends(get_current_user)
+):
+    inspection = await db.inspections.find_one({'id': inspection_id}, {'_id': 0})
+    if not inspection:
+        raise HTTPException(status_code=404, detail='Inspection not found')
+    
+    # Validate status transitions
+    valid_transitions = {
+        'draft': ['submitted'],
+        'submitted': ['in_review'],
+        'in_review': ['needs_more_media', 'approved'],
+        'needs_more_media': ['submitted'],
+        'approved': ['reported']
+    }
+    
+    if update.status:
+        if update.status not in valid_transitions.get(inspection['status'], []):
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid status transition from {inspection['status']} to {update.status}"
+            )
+    
+    update_data = {k: v for k, v in update.dict(exclude_unset=True).items() if v is not None}
+    update_data['updated_at'] = datetime.now(timezone.utc).isoformat()
+    
+    await db.inspections.update_one({'id': inspection_id}, {'$set': update_data})
+    await audit_service.log('inspection', inspection_id, 'update', user['id'], update_data)
+    
+    updated = await db.inspections.find_one({'id': inspection_id}, {'_id': 0})
+    return InspectionResponse(**updated)
+
+# Room endpoints
+@api_router.post("/rooms", response_model=RoomResponse)
+async def create_room(room: RoomCreate, user: dict = Depends(get_current_user)):
+    import uuid
+    room_id = str(uuid.uuid4())
+    room_doc = {
+        'id': room_id,
+        'inspection_id': room.inspection_id,
+        'room_type': room.room_type,
+        'name': room.name,
+        'min_media_count': room.min_media_count or 3,
+        'created_at': datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.rooms.insert_one(room_doc)
+    await audit_service.log('room', room_id, 'create', user['id'], room_doc)
+    
+    return RoomResponse(**{k: v for k, v in room_doc.items() if k != '_id'}, media=[], findings=[])
+
+@api_router.get("/rooms/{room_id}", response_model=RoomResponse)
+async def get_room(room_id: str, user: dict = Depends(get_current_user)):
+    room = await db.rooms.find_one({'id': room_id}, {'_id': 0})
+    if not room:
+        raise HTTPException(status_code=404, detail='Room not found')
+    
+    media = await db.media_assets.find({'room_id': room_id}, {'_id': 0}).to_list(1000)
+    findings = await db.findings.find({'room_id': room_id}, {'_id': 0}).to_list(1000)
+    
+    return RoomResponse(
+        **room,
+        media=[MediaAssetResponse(**m) for m in media],
+        findings=[FindingResponse(**f) for f in findings]
+    )
+
+# Media upload endpoint
+@api_router.post("/media/upload", response_model=MediaAssetResponse)
+async def upload_media(
+    room_id: str = Form(...),
+    file: UploadFile = File(...),
+    user: dict = Depends(get_current_user)
+):
+    # Validate room
+    room = await db.rooms.find_one({'id': room_id}, {'_id': 0})
+    if not room:
+        raise HTTPException(status_code=404, detail='Room not found')
+    
+    # Upload to storage
+    file_url, thumbnail_url = await storage_service.upload_file(file, room_id)
+    
+    import uuid
+    media_id = str(uuid.uuid4())
+    media_doc = {
+        'id': media_id,
+        'room_id': room_id,
+        'file_url': file_url,
+        'thumbnail_url': thumbnail_url,
+        'type': 'image' if file.content_type.startswith('image/') else 'video',
+        'metadata': {
+            'filename': file.filename,
+            'content_type': file.content_type,
+            'uploaded_by': user['id']
+        },
+        'uploaded_at': datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.media_assets.insert_one(media_doc)
+    await audit_service.log('media', media_id, 'upload', user['id'], {'room_id': room_id, 'file_url': file_url})
+    
+    return MediaAssetResponse(**{k: v for k, v in media_doc.items() if k != '_id'})
+
+# AI analysis endpoint
+@api_router.post("/inspections/{inspection_id}/analyze")
+async def analyze_inspection(
+    inspection_id: str,
+    user: dict = Depends(get_current_user)
+):
+    inspection = await db.inspections.find_one({'id': inspection_id}, {'_id': 0})
+    if not inspection:
+        raise HTTPException(status_code=404, detail='Inspection not found')
+    
+    # Get all rooms with media
+    rooms = await db.rooms.find({'inspection_id': inspection_id}, {'_id': 0}).to_list(1000)
+    
+    findings_created = 0
+    for room in rooms:
+        media = await db.media_assets.find({'room_id': room['id']}, {'_id': 0}).to_list(1000)
+        if not media:
+            continue
+        
+        # Analyze media with AI
+        ai_findings = await ai_service.analyze_room(room, media)
+        
+        # Store findings
+        for finding_data in ai_findings:
+            import uuid
+            finding_id = str(uuid.uuid4())
+            finding_doc = {
+                'id': finding_id,
+                'room_id': room['id'],
+                'category': finding_data['category'],
+                'description': finding_data['description'],
+                'severity': finding_data['severity'],
+                'confidence': finding_data['confidence'],
+                'ai_generated': True,
+                'status': 'pending_review',
+                'created_at': datetime.now(timezone.utc).isoformat()
+            }
+            
+            await db.findings.insert_one(finding_doc)
+            
+            # Store AI assessment
+            assessment_id = str(uuid.uuid4())
+            assessment_doc = {
+                'id': assessment_id,
+                'finding_id': finding_id,
+                'raw_response': finding_data.get('raw_response', ''),
+                'confidence_score': finding_data['confidence'],
+                'model_used': 'claude-sonnet-4-5-20250929',
+                'created_at': datetime.now(timezone.utc).isoformat()
+            }
+            await db.ai_assessments.insert_one(assessment_doc)
+            findings_created += 1
+    
+    await audit_service.log('inspection', inspection_id, 'ai_analysis', user['id'], {'findings_created': findings_created})
+    
+    return {'message': f'Analysis complete. {findings_created} findings generated.', 'findings_count': findings_created}
+
+# Finding endpoints
+@api_router.get("/findings/{finding_id}", response_model=FindingResponse)
+async def get_finding(finding_id: str, user: dict = Depends(get_current_user)):
+    finding = await db.findings.find_one({'id': finding_id}, {'_id': 0})
+    if not finding:
+        raise HTTPException(status_code=404, detail='Finding not found')
+    return FindingResponse(**finding)
+
+@api_router.patch("/findings/{finding_id}", response_model=FindingResponse)
+async def update_finding(
+    finding_id: str,
+    update: FindingUpdate,
+    user: dict = Depends(require_role(['reviewer', 'admin']))
+):
+    finding = await db.findings.find_one({'id': finding_id}, {'_id': 0})
+    if not finding:
+        raise HTTPException(status_code=404, detail='Finding not found')
+    
+    update_data = {k: v for k, v in update.dict(exclude_unset=True).items() if v is not None}
+    update_data['updated_at'] = datetime.now(timezone.utc).isoformat()
+    
+    await db.findings.update_one({'id': finding_id}, {'$set': update_data})
+    await audit_service.log('finding', finding_id, 'update', user['id'], update_data)
+    
+    updated = await db.findings.find_one({'id': finding_id}, {'_id': 0})
+    return FindingResponse(**updated)
+
+# Expert review endpoints
+@api_router.post("/reviews", response_model=ExpertReviewResponse)
+async def create_review(
+    review: ExpertReviewCreate,
+    user: dict = Depends(require_role(['reviewer', 'admin']))
+):
+    import uuid
+    review_id = str(uuid.uuid4())
+    review_doc = {
+        'id': review_id,
+        'finding_id': review.finding_id,
+        'reviewer_id': user['id'],
+        'status': review.status,
+        'comments': review.comments,
+        'reviewed_at': datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.expert_reviews.insert_one(review_doc)
+    
+    # Update finding status
+    await db.findings.update_one(
+        {'id': review.finding_id},
+        {'$set': {'status': review.status, 'updated_at': datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    await audit_service.log('review', review_id, 'create', user['id'], review_doc)
+    
+    return ExpertReviewResponse(**{k: v for k, v in review_doc.items() if k != '_id'})
+
+# Report generation
+@api_router.post("/reports/generate/{inspection_id}", response_model=ReportResponse)
+async def generate_report(
+    inspection_id: str,
+    user: dict = Depends(require_role(['reviewer', 'admin']))
+):
+    inspection = await db.inspections.find_one({'id': inspection_id}, {'_id': 0})
+    if not inspection:
+        raise HTTPException(status_code=404, detail='Inspection not found')
+    
+    # Generate PDF
+    pdf_url = await pdf_service.generate_inspection_report(db, inspection_id)
+    
+    import uuid
+    report_id = str(uuid.uuid4())
+    report_doc = {
+        'id': report_id,
+        'inspection_id': inspection_id,
+        'pdf_url': pdf_url,
+        'generated_by': user['id'],
+        'generated_at': datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.reports.insert_one(report_doc)
+    await audit_service.log('report', report_id, 'generate', user['id'], {'inspection_id': inspection_id})
+    
+    # Update inspection status
+    await db.inspections.update_one(
+        {'id': inspection_id},
+        {'$set': {'status': 'reported', 'updated_at': datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    return ReportResponse(**{k: v for k, v in report_doc.items() if k != '_id'})
+
+# Audit logs
+@api_router.get("/audit-logs/{entity_type}/{entity_id}", response_model=List[AuditLogResponse])
+async def get_audit_logs(
+    entity_type: str,
+    entity_id: str,
+    user: dict = Depends(require_role(['reviewer', 'admin']))
+):
+    logs = await db.audit_logs.find(
+        {'entity_type': entity_type, 'entity_id': entity_id},
+        {'_id': 0}
+    ).sort('timestamp', -1).to_list(1000)
+    
+    return [AuditLogResponse(**log) for log in logs]
+
+# Admin endpoints
+@api_router.get("/admin/users", response_model=List[UserResponse])
+async def list_users(user: dict = Depends(require_role(['admin']))):
+    users = await db.users.find({}, {'_id': 0, 'password_hash': 0}).to_list(1000)
+    return [UserResponse(**u) for u in users]
 
 # Include the router in the main app
 app.include_router(api_router)
@@ -73,17 +511,16 @@ app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
     allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=['*'],
+    allow_headers=['*'],
 )
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
 
-@app.on_event("shutdown")
+@app.on_event('shutdown')
 async def shutdown_db_client():
     client.close()
