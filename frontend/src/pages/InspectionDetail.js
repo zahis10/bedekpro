@@ -264,12 +264,12 @@ const InspectionDetail = () => {
                     <div
                       key={finding.id}
                       data-testid={`finding-${finding.id}`}
-                      className=\"p-4 bg-slate-50 rounded-lg border border-slate-200\"
+                      className="p-4 bg-slate-50 rounded-lg border border-slate-200"
                     >
-                      <div className=\"flex items-start justify-between mb-3\">
-                        <div className=\"flex-1\">
-                          <div className=\"flex items-center gap-2 mb-2\">
-                            <span className=\"text-sm font-medium text-slate-900\">{finding.category}</span>
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-2">
+                            <span className="text-sm font-medium text-slate-900">{finding.category}</span>
                             <span className={`px-2 py-1 rounded text-xs font-medium ${
                               finding.severity === 'high'
                                 ? 'bg-red-100 text-red-700'
@@ -279,15 +279,15 @@ const InspectionDetail = () => {
                             }`}>
                               {getSeverityText(finding.severity)}
                             </span>
-                            <span className=\"text-xs text-slate-500\">
+                            <span className="text-xs text-slate-500">
                               ביטחון: {getConfidenceText(finding.confidence)}
                             </span>
                           </div>
-                          <p className=\"text-sm text-slate-700\">{finding.description}</p>
+                          <p className="text-sm text-slate-700">{finding.description}</p>
                         </div>
 
                         {finding.ai_generated && (
-                          <span className=\"text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded\">
+                          <span className="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded">
                             AI
                           </span>
                         )}
@@ -295,30 +295,30 @@ const InspectionDetail = () => {
 
                       {/* Reviewer Actions */}
                       {canReview && finding.status === 'pending_review' && (
-                        <div className=\"mt-4 pt-4 border-t border-slate-200\">
+                        <div className="mt-4 pt-4 border-t border-slate-200">
                           <Textarea
-                            placeholder=\"הערות (אופציונלי)\"
-                            className=\"mb-3 text-right\"
+                            placeholder="הערות (אופציונלי)"
+                            className="mb-3 text-right"
                             value={reviewComment}
                             onChange={(e) => setReviewComment(e.target.value)}
                           />
-                          <div className=\"flex gap-2\">
+                          <div className="flex gap-2">
                             <Button
-                              size=\"sm\"
-                              variant=\"outline\"
+                              size="sm"
+                              variant="outline"
                               onClick={() => handleApproveFinding(finding.id)}
                               data-testid={`approve-finding-${finding.id}`}
                             >
-                              <CheckCircle2 className=\"w-4 h-4 ml-1\" />
+                              <CheckCircle2 className="w-4 h-4 ml-1" />
                               אשר
                             </Button>
                             <Button
-                              size=\"sm\"
-                              variant=\"outline\"
+                              size="sm"
+                              variant="outline"
                               onClick={() => handleRejectFinding(finding.id)}
                               data-testid={`reject-finding-${finding.id}`}
                             >
-                              <XCircle className=\"w-4 h-4 ml-1\" />
+                              <XCircle className="w-4 h-4 ml-1" />
                               דחה
                             </Button>
                           </div>
@@ -326,15 +326,15 @@ const InspectionDetail = () => {
                       )}
 
                       {finding.status === 'approved' && (
-                        <div className=\"mt-3 flex items-center gap-2 text-sm text-green-700\">
-                          <CheckCircle2 className=\"w-4 h-4\" />
+                        <div className="mt-3 flex items-center gap-2 text-sm text-green-700">
+                          <CheckCircle2 className="w-4 h-4" />
                           <span>אושר</span>
                         </div>
                       )}
 
                       {finding.status === 'rejected' && (
-                        <div className=\"mt-3 flex items-center gap-2 text-sm text-red-700\">
-                          <XCircle className=\"w-4 h-4\" />
+                        <div className="mt-3 flex items-center gap-2 text-sm text-red-700">
+                          <XCircle className="w-4 h-4" />
                           <span>נדחה</span>
                         </div>
                       )}
@@ -344,7 +344,7 @@ const InspectionDetail = () => {
               )}
 
               {(!room.findings || room.findings.length === 0) && (
-                <p className=\"text-sm text-slate-500\">לא נמצאו ממצאים</p>
+                <p className="text-sm text-slate-500">לא נמצאו ממצאים</p>
               )}
             </Card>
           ))}
@@ -352,10 +352,10 @@ const InspectionDetail = () => {
 
         {/* Reviewer Bulk Actions */}
         {canReview && inspection.status === 'in_review' && (
-          <Card className=\"p-6 mt-6\">
-            <h3 className=\"text-lg font-semibold text-slate-900 mb-4\">פעולות בודק</h3>
-            <div className=\"flex gap-3\">
-              <Button onClick={handleApproveAll} data-testid=\"approve-all-button\">
+          <Card className="p-6 mt-6">
+            <h3 className="text-lg font-semibold text-slate-900 mb-4">פעולות בודק</h3>
+            <div className="flex gap-3">
+              <Button onClick={handleApproveAll} data-testid="approve-all-button">
                 אשר את כל הממצאים
               </Button>
             </div>
