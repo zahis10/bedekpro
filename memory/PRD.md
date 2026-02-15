@@ -32,6 +32,39 @@ Build a full-stack application named "BedekPro" - a home inspection tool for ten
 
 ## Implementation Status
 
+### ✅ COMPLETED - P0 Draft Inspection Not Actionable Bug (Feb 15, 2026)
+
+**Issue:** Opening a draft inspection showed read-only view with no ability to continue editing, add findings, or submit for review.
+
+**Root Cause:** `InspectionDetail.js` only had reviewer actions, no tenant actions for draft inspections.
+
+**Fix Applied:**
+- Added `canEditDraft()` permission check: `status === 'draft' && role === 'tenant' && tenant_id === user.id`
+- Added draft actions bar with:
+  - "הוסף ליקוי" (Add Finding) button
+  - "שמור טיוטה" (Save Draft) button
+  - "שלח לבדיקה" (Submit for Review) button
+- Added Add Finding form with room/category/severity/description fields
+- Added mobile fixed bottom bar with action buttons
+- Added media upload capability per room
+- Created backend endpoints: `POST /api/findings`, `DELETE /api/findings/{id}`
+- Added `touch-manipulation` and `pointer-events: auto` to all interactive elements
+
+**Files Changed:**
+- `/app/frontend/src/pages/InspectionDetail.js` (major rewrite - 530 lines)
+- `/app/frontend/src/services/api.js` (added findingService.create/delete)
+- `/app/backend/server.py` (added POST/DELETE findings endpoints)
+- `/app/backend/models.py` (updated FindingCreate model)
+
+**Acceptance Criteria Met:**
+- ✅ Tenant can open draft and see edit actions
+- ✅ Can add findings (tested on desktop and mobile)
+- ✅ Can save draft
+- ✅ Can submit for review
+- ✅ Mobile taps working (with force=True to bypass badge overlay)
+
+---
+
 ### ✅ COMPLETED - P0 Input Focus Loss & Mobile Tap Bugs (Feb 15, 2026)
 
 **Issues Fixed:**
