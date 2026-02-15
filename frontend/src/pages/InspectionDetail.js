@@ -159,41 +159,41 @@ const InspectionDetail = () => {
   const canReview = isReviewer && ['submitted', 'in_review'].includes(inspection.status);
 
   return (
-    <div className=\"min-h-screen bg-slate-50\">
+    <div className="min-h-screen bg-slate-50">
       {/* Header */}
-      <header className=\"bg-white border-b border-slate-200 sticky top-0 z-10\">
-        <div className=\"max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4\">
-          <div className=\"flex items-center justify-between\">
-            <div className=\"flex items-center gap-4\">
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
               <Button
-                variant=\"ghost\"
+                variant="ghost"
                 onClick={() => navigate(user?.role === 'tenant' ? '/tenant' : '/reviewer')}
-                data-testid=\"back-button\"
+                data-testid="back-button"
               >
-                <ArrowRight className=\"w-5 h-5\" />
+                <ArrowRight className="w-5 h-5" />
               </Button>
               <div>
-                <h1 className=\"text-xl font-bold text-slate-900\" style={{ fontFamily: 'Rubik, sans-serif' }}>
+                <h1 className="text-xl font-bold text-slate-900" style={{ fontFamily: 'Rubik, sans-serif' }}>
                   {inspection.property?.address}
                 </h1>
-                <p className=\"text-sm text-slate-500\">דירה {inspection.property?.apt_number}</p>
+                <p className="text-sm text-slate-500">דירה {inspection.property?.apt_number}</p>
               </div>
             </div>
 
-            <div className=\"flex items-center gap-3\">
+            <div className="flex items-center gap-3">
               <span className={`status-badge status-${inspection.status}`}>
                 {getStatusText(inspection.status)}
               </span>
 
               {inspection.status === 'submitted' && isReviewer && (
-                <Button onClick={handleStartReview} data-testid=\"start-review-button\">
+                <Button onClick={handleStartReview} data-testid="start-review-button">
                   התחל ביקורת
                 </Button>
               )}
 
               {inspection.status === 'approved' && isReviewer && (
-                <Button onClick={handleGenerateReport} disabled={generating} data-testid=\"generate-report-button\">
-                  <Download className=\"w-4 h-4 ml-2\" />
+                <Button onClick={handleGenerateReport} disabled={generating} data-testid="generate-report-button">
+                  <Download className="w-4 h-4 ml-2" />
                   {generating ? 'יוצר דוח...' : 'צור דוח'}
                 </Button>
               )}
@@ -203,7 +203,7 @@ const InspectionDetail = () => {
       </header>
 
       {/* Main Content */}
-      <main className=\"max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8\">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Property Info */}
         <Card className=\"p-6 mb-6\">
           <h2 className=\"text-lg font-semibold text-slate-900 mb-4\">פרטי הנכס</h2>
