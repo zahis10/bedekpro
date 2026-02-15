@@ -758,6 +758,39 @@ async def get_evidence_findings(
     
     return result
 
+
+@api_router.get("/inspections/{inspection_id}/pending-evidence")
+async def get_pending_evidence(
+    inspection_id: str,
+    user: dict = Depends(get_current_user)
+):
+    """
+    Get uploaded evidence media not yet linked to a finding.
+    Used by frontend to restore state after page refresh.
+    """
+    inspection = await db.inspections.find_one({'id': inspection_id}, {'_id': 0})
+    if not inspection:
+        raise HTTPException(status_code=404, detail='Inspection not found')
+    
+    # Check permission
+    if user['role'] == 'tenant' and inspection['tenant_id'] != user['id']:
+        raise HTTPException(status_code=403, detail='Not authorized')
+    
+    # Find evidence media for this inspection that isn't linked to a finding
+    pending_media = await db.media_assets.find({
+        'inspection_id': inspection_id,
+        'is_evidence': True,
+        '$or': [
+            {'finding_id': None},
+            {'finding_id': {'$exists': False}}
+        ]
+    }, {'_id': 0}).to_list(100)
+    
+    logger.info(f"[EVIDENCE:PENDING] inspection_id={inspection_id}, count={len(pending_media)}")
+    
+    return pending_media
+
+
 @api_router.patch("/evidence-findings/{finding_id}/reviewer")
 async def update_evidence_finding_reviewer(
     finding_id: str,
