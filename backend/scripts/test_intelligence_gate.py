@@ -214,7 +214,8 @@ Property delivered in clean condition.
     
     for criterion, passed in results['acceptance_criteria'].items():
         status = "✓" if passed else "✗"
-        print(f"{status} {criterion.replace('_', ' ').title()}: {passed}")
+        criterion_name = criterion.replace('_', ' ').title()
+        print(f"{status} {criterion_name}: {passed}")
     
     print("\n" + "="*70)
     
