@@ -128,3 +128,27 @@ export const reportService = {
     return response.data;
   }
 };
+
+// Evidence-first findings service
+export const evidenceFindingService = {
+  async create(data) {
+    const response = await axios.post(`${API}/evidence-findings`, data, {
+      headers: getAuthHeader()
+    });
+    return response.data;
+  },
+
+  async getByInspection(inspectionId) {
+    const response = await axios.get(`${API}/inspections/${inspectionId}/evidence-findings`, {
+      headers: getAuthHeader()
+    });
+    return response.data;
+  },
+
+  async updateReviewer(findingId, reviewerData) {
+    const response = await axios.patch(`${API}/evidence-findings/${findingId}/reviewer`, reviewerData, {
+      headers: getAuthHeader()
+    });
+    return response.data;
+  }
+};
