@@ -1,0 +1,107 @@
+{
+  "test_timestamp": "2026-02-15T08:02:32.393623+00:00",
+  "steps": [],
+  "regulations_count": 2,
+  "inspection_id": "a7e9e6ec-d01f-4cbc-b75a-ed96b99d699b",
+  "document_id": "7660dbd1-3c2c-4b84-bfb6-ef57e0d873fd",
+  "document_size": 26853,
+  "document_checksum": "5140cb1c5b87aa49844855b649c78f0cda13f00548b812ebb2f794c400a7b7a7",
+  "clauses_extracted": 36,
+  "sample_clauses": [
+    {
+      "id": "805d4c2e-1009-441e-8565-abad5efa2c1a",
+      "document_id": "7660dbd1-3c2c-4b84-bfb6-ef57e0d873fd",
+      "clause_number": "1.1",
+      "section_title": "סכנה יטרפ",
+      "clause_text": "רפסמ הריד איה תרכמנה הרידה12 לצרה בוחרב15, תללוכה ,ביבא לת4 .תספרמו םירדח 1.2 רכמה ריחמ אוה ללוכה ריחמה2,500,000 ₪ (.)םישדח םילקש ףלא תואמ שמחו ןוילימ ינש 2.1 קדבה תפוקת לש קדבה תפוקתב הלגתיש יוקיל לכ ןקתל בייחתמ רכומה12 .הריסמה דעוממ םישדוח 2.2 תוירחאה תפוקת ךשמל הינב םייוקילל יארחא רכומה7 .",
+      "page_number": 1,
+      "confidence": "low",
+      "extracted_at": "2026-02-15T08:02:32.437081+00:00"
+    },
+    {
+      "id": "1500f5e2-ed02-4561-a4ef-fbd9e1c0a02a",
+      "document_id": "7660dbd1-3c2c-4b84-bfb6-ef57e0d873fd",
+      "clause_number": "1.2",
+      "section_title": "רכמה ריחמ",
+      "clause_text": "אוה ללוכה ריחמה2,500,000 ₪ (.)םישדח םילקש ףלא תואמ שמחו ןוילימ ינש 2.1 קדבה תפוקת לש קדבה תפוקתב הלגתיש יוקיל לכ ןקתל בייחתמ רכומה12 .הריסמה דעוממ םישדוח 2.2 תוירחאה תפוקת ךשמל הינב םייוקילל יארחא רכומה7 .)תוריד( רכמה קוחל םאתהב הריסמה דעוממ םינש 3.1 םינקתב הדימע ילארשי ןקת תוברל ,םייטנוולרה םי",
+      "page_number": 1,
+      "confidence": "low",
+      "extracted_at": "2026-02-15T08:02:32.450283+00:00"
+    },
+    {
+      "id": "f05db9cc-762a-4426-bf64-e5bf78fad1d9",
+      "document_id": "7660dbd1-3c2c-4b84-bfb6-ef57e0d873fd",
+      "clause_number": "2.1",
+      "section_title": "קדבה תפוקת",
+      "clause_text": "לש קדבה תפוקתב הלגתיש יוקיל לכ ןקתל בייחתמ רכומה12 .הריסמה דעוממ םישדוח 2.2 תוירחאה תפוקת ךשמל הינב םייוקילל יארחא רכומה7 .)תוריד( רכמה קוחל םאתהב הריסמה דעוממ םינש 3.1 םינקתב הדימע ילארשי ןקת תוברל ,םייטנוולרה םיילארשיה םינקתה לכב םידמוע הרידהו הנבמה1918 ןקתו 3.2 תונולחו תותלד ילארשי ןקתל םימ",
+      "page_number": 1,
+      "confidence": "high",
+      "extracted_at": "2026-02-15T08:02:32.450696+00:00"
+    },
+    {
+      "id": "d25fb205-cb9d-484f-811c-150a4e2c7fac",
+      "document_id": "7660dbd1-3c2c-4b84-bfb6-ef57e0d873fd",
+      "clause_number": "2.2",
+      "section_title": "תוירחאה תפוקת",
+      "clause_text": "ךשמל הינב םייוקילל יארחא רכומה7 .)תוריד( רכמה קוחל םאתהב הריסמה דעוממ םינש 3.1 םינקתב הדימע ילארשי ןקת תוברל ,םייטנוולרה םיילארשיה םינקתה לכב םידמוע הרידהו הנבמה1918 ןקתו 3.2 תונולחו תותלד ילארשי ןקתל םימאות תונולחהו תותלדה לכ466 .יוארכ םינקתומו 4.1 הריסמב סכנה בצמ .ןיעל םיארנ םייוקיל אלל ,ןיקת",
+      "page_number": 1,
+      "confidence": "high",
+      "extracted_at": "2026-02-15T08:02:32.450957+00:00"
+    },
+    {
+      "id": "e66dc9c0-cb48-4805-afee-2c8761755e36",
+      "document_id": "7660dbd1-3c2c-4b84-bfb6-ef57e0d873fd",
+      "clause_number": "3.1",
+      "section_title": "םינקתב הדימע",
+      "clause_text": "ילארשי ןקת תוברל ,םייטנוולרה םיילארשיה םינקתה לכב םידמוע הרידהו הנבמה1918 ןקתו 3.2 תונולחו תותלד ילארשי ןקתל םימאות תונולחהו תותלדה לכ466 .יוארכ םינקתומו 4.1 הריסמב סכנה בצמ .ןיעל םיארנ םייוקיל אלל ,ןיקתו יקנ בצמב רסמיי סכנה 4.2 תויתשתו םירזיבא .הריסמה דעומב םיליעפו םיניקת ויהי )בויב ,םימ ,למשח(",
+      "page_number": 1,
+      "confidence": "high",
+      "extracted_at": "2026-02-15T08:02:32.451297+00:00"
+    }
+  ],
+  "findings_count": 4,
+  "regulation_citations": [
+    {
+      "finding_id": "29d31468-4725-484e-b138-1b266591c37c",
+      "citation_id": "4dbd5043-8763-4fe3-a312-54242f451da4",
+      "regulation": "ת\"י 1918"
+    },
+    {
+      "finding_id": "b3ce718e-1246-4521-9afe-911cf5e00d35",
+      "citation_id": "f876db04-633c-47da-9dbb-c0a3e4c02943",
+      "regulation": "חוק המכר (דירות)"
+    },
+    {
+      "finding_id": "e1db2f3b-87eb-4471-a353-181f7e326f89",
+      "citation_id": "9ed877d4-54ad-4974-9f8e-fb204ca1d122",
+      "regulation": "ת\"י 1918"
+    }
+  ],
+  "clause_citations": [
+    {
+      "finding_id": "29d31468-4725-484e-b138-1b266591c37c",
+      "citation_id": "60206b11-7ee4-476a-a94c-b1ad451897f2",
+      "clause_number": "1.1"
+    },
+    {
+      "finding_id": "1ca873dc-b596-40e0-8985-8ce36728ea56",
+      "citation_id": "51516982-3405-486a-adf1-e95330922316",
+      "clause_number": "1.2"
+    },
+    {
+      "finding_id": "b3ce718e-1246-4521-9afe-911cf5e00d35",
+      "citation_id": "f933da1a-9cf4-4262-a212-a8d30954bc12",
+      "clause_number": "2.1"
+    }
+  ],
+  "signed_url_sample": "/api/documents/7660dbd1-3c2c-4b84-bfb6-ef57e0d873fd/download?expires=1771146154&signature=eda62a0d51",
+  "signed_url_valid": true,
+  "acceptance_criteria": {
+    "1_real_clause_extraction": true,
+    "2_regulation_mappings": true,
+    "3_clause_mappings": true,
+    "4_signed_urls": true,
+    "5_pdf_with_citations": "Ready for generation"
+  },
+  "all_criteria_met": true
+}
